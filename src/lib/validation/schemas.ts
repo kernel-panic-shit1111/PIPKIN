@@ -30,6 +30,23 @@ export const startScreenSchema = z.enum([
   'play',
 ]);
 
+export const communicationCategorySchema = z.enum([
+  'core',
+  'boundaries',
+  'food-drink',
+  'feelings',
+  'places',
+  'people',
+]);
+
+export const customCommunicationSymbolSchema = z.object({
+  id: z.string().trim().min(1).max(64),
+  label: z.string().trim().min(1, 'Please enter a tile name.').max(40),
+  spokenText: z.string().trim().min(1).max(80),
+  category: communicationCategorySchema,
+  illustration: z.string().trim().min(1).max(64),
+});
+
 export const learnerPreferencesSchema = z.object({
   textSize: z.enum(['standard', 'large', 'extra-large']).default('standard'),
   audioPreference: z.enum(['user-controlled', 'on', 'off']).default('user-controlled'),
@@ -44,6 +61,10 @@ export const learnerPreferencesSchema = z.object({
     .array(learningAreaSchema)
     .default(['academic', 'life-skills', 'communication', 'feelings', 'stories', 'play']),
   hiddenCommunicationSymbols: z.array(z.string().max(64)).max(100).default([]),
+  communicationLabelOverrides: z
+    .record(z.string().max(64), z.string().trim().max(40))
+    .default({}),
+  customCommunicationSymbols: z.array(customCommunicationSymbolSchema).max(40).default([]),
 });
 
 export const registerSchema = z.object({

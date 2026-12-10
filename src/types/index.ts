@@ -24,6 +24,14 @@ export type AvatarKey =
   | 'cloud'
   | 'robin';
 
+export interface CustomCommunicationSymbol {
+  id: string;
+  label: string;
+  spokenText: string;
+  category: CommunicationCategoryId;
+  illustration: string;
+}
+
 export interface LearnerPreferences {
   textSize: TextSizePreference;
   audioPreference: AudioPreference;
@@ -34,6 +42,8 @@ export interface LearnerPreferences {
   focusedStartOnly: boolean;
   enabledAreas: LearningArea[];
   hiddenCommunicationSymbols: string[];
+  communicationLabelOverrides: Record<string, string>;
+  customCommunicationSymbols: CustomCommunicationSymbol[];
 }
 
 export interface CaregiverAccount {
@@ -278,4 +288,6 @@ export const DEFAULT_LEARNER_PREFERENCES: LearnerPreferences = {
   focusedStartOnly: false,
   enabledAreas: [...ALL_LEARNING_AREAS],
   hiddenCommunicationSymbols: [],
+  communicationLabelOverrides: {},
+  customCommunicationSymbols: [],
 };

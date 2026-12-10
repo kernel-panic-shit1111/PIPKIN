@@ -4,12 +4,13 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AVATAR_OPTIONS, LearnerAvatar } from '@/components/illustrations/Avatars';
 import { BackIcon, ForwardIcon } from '@/components/illustrations/BrandIcons';
+import { CommunicationTilesEditor } from '@/components/forms/CommunicationTilesEditor';
 import { getStartScreenHref, LEARNING_AREAS, START_SCREEN_OPTIONS } from '@/content';
-import { COMMUNICATION_SYMBOLS } from '@/content/en/communication';
 import {
   ALL_LEARNING_AREAS,
   DEFAULT_LEARNER_PREFERENCES,
   type AvatarKey,
+  type CustomCommunicationSymbol,
   type LearnerPreferences,
   type LearnerProfile,
   type LearningArea,
@@ -75,6 +76,37 @@ export function LearnerProfileForm({ mode, initialProfile }: LearnerProfileFormP
         : [...prev.hiddenCommunicationSymbols, symbolId];
       return { ...prev, hiddenCommunicationSymbols: nextHidden };
     });
+    setStatus('idle');
+  };
+
+  const handleRenameSymbol = (symbolId: string, nextLabel: string) => {
+    setPrefs((prev) => {
+      const nextOverrides = { ...prev.communicationLabelOverrides };
+      if (!nextLabel.trim()) {
+        delete nextOverrides[symbolId];
+      } else {
+        nextOverrides[symbolId] = nextLabel;
+      }
+      return { ...prev, communicationLabelOverrides: nextOverrides };
+    });
+    setStatus('idle');
+  };
+
+  const handleAddCustomSymbol = (symbol: CustomCommunicationSymbol) => {
+    setPrefs((prev) => ({
+      ...prev,
+      customCommunicationSymbols: [...prev.customCommunicationSymbols, symbol],
+    }));
+    setStatus('idle');
+  };
+
+  const handleRemoveCustomSymbol = (symbolId: string) => {
+    setPrefs((prev) => ({
+      ...prev,
+      customCommunicationSymbols: prev.customCommunicationSymbols.filter(
+        (item) => item.id !== symbolId,
+      ),
+    }));
     setStatus('idle');
   };
 
@@ -637,42 +669,17 @@ export function LearnerProfileForm({ mode, initialProfile }: LearnerProfileFormP
             </div>
           </section>
 
-          {/* Communication Board Symbol Selection (in Edit mode) */}
-          {mode === 'edit' && (
-            <section aria-labelledby="comm-symbols-heading" className="pipkin-card p-6 space-y-4">
-              <div className="space-y-1">
-                <h2 id="comm-symbols-heading" className="text-xl font-bold text-[var(--pipkin-ink)]">
-                  Communication board symbols
-                </h2>
-                <p className="text-sm text-[var(--pipkin-muted-ink)]">
-                  Uncheck symbols you want to hide for now. Essential boundary symbols (No, Stop, I
-                  need help) are recommended to stay visible.
-                </p>
-              </div>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
-                {COMMUNICATION_SYMBOLS.map((sym) => {
-                  const visible = !prefs.hiddenCommunicationSymbols.includes(sym.id);
-                  return (
-                    <label
-                      key={sym.id}
-                      className={`flex items-center gap-2 rounded-[10px] border px-3 py-2 text-sm cursor-pointer ${
-                        visible
-                          ? 'border-[var(--pipkin-border-strong)] bg-[var(--pipkin-surface)]'
-                          : 'border-[var(--pipkin-border)] bg-[var(--pipkin-page)] text-[var(--pipkin-muted-ink)]'
-                      }`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={visible}
-                        onChange={() => toggleSymbolVisibility(sym.id)}
-                        className="h-4 w-4 accent-[var(--pipkin-forest)]"
-                      />
-                      <span>{sym.label}</span>
-                    </label>
-                  );
-                })}
-              </div>
-            </section>
+          {/* Communication Board Tiles Customization (Edit mode or when Communication is enabled in Create mode) */}
+          {(mode === 'edit' || prefs.enabledAreas.includes('communication')) && (
+            <CommunicationTilesEditor
+              hiddenSymbols={prefs.hiddenCommunicationSymbols}
+              labelOverrides={prefs.communicationLabelOverrides}
+              customSymbols={prefs.customCommunicationSymbols}
+              onToggleSymbolVisibility={toggleSymbolVisibility}
+              onRenameSymbol={handleRenameSymbol}
+              onAddCustomSymbol={handleAddCustomSymbol}
+              onRemoveCustomSymbol={handleRemoveCustomSymbol}
+            />
           )}
 
           {/* Explicit Saving / Saved / Error Feedback */}

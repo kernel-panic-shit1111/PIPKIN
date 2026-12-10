@@ -161,6 +161,46 @@ describe('Pipkin authentication, persistence, and caregiver data isolation', () 
     expect(loaded?.preferences.enabledAreas).toEqual(['communication']);
   });
 
+  it('persists custom communication tiles and renamed built-in tile labels per learner', () => {
+    const caregiver = createCaregiver('tiles-parent@example.com', hashPassword('password123'));
+    const learner = createLearnerForCaregiver(caregiver.id, {
+      displayName: 'Riya',
+      avatarKey: 'sunflower',
+      language: 'en',
+      preferences: {
+        ...DEFAULT_LEARNER_PREFERENCES,
+        communicationLabelOverrides: {
+          'sym-caregiver': 'Mama',
+          'sym-teacher': 'Ms. Priya',
+        },
+        customCommunicationSymbols: [
+          {
+            id: 'custom-dada',
+            label: 'Dada',
+            spokenText: 'Dada',
+            category: 'people',
+            illustration: 'sym-caregiver',
+          },
+          {
+            id: 'custom-nani',
+            label: 'Nani',
+            spokenText: 'Nani',
+            category: 'people',
+            illustration: 'sym-caregiver',
+          },
+        ],
+      },
+    });
+
+    const loaded = getLearnerForCaregiver(caregiver.id, learner.id);
+    expect(loaded?.preferences.communicationLabelOverrides['sym-caregiver']).toBe('Mama');
+    expect(loaded?.preferences.communicationLabelOverrides['sym-teacher']).toBe('Ms. Priya');
+    expect(loaded?.preferences.customCommunicationSymbols.map((s) => s.label)).toEqual([
+      'Dada',
+      'Nani',
+    ]);
+  });
+
   it('isolates learner profiles strictly across different Clerk caregiver user IDs', () => {
     const clerkA = upsertCaregiverFromClerk('user_clerk_a', 'a@example.com');
     const clerkB = upsertCaregiverFromClerk('user_clerk_b', 'b@example.com');

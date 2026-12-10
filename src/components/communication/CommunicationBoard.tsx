@@ -67,11 +67,37 @@ export function CommunicationBoard() {
     [preferences.hiddenCommunicationSymbols],
   );
 
+  // Merge built-in symbols (with caregiver renames) + caregiver's custom tiles
+  const allMergedSymbols = useMemo<CommunicationSymbol[]>(() => {
+    const overrides = preferences.communicationLabelOverrides ?? {};
+    const builtIn = COMMUNICATION_SYMBOLS.filter((s) => !hiddenSet.has(s.id)).map((sym) => {
+      const renamed = overrides[sym.id]?.trim();
+      if (!renamed) return sym;
+      return {
+        ...sym,
+        label: renamed,
+        spokenText: renamed,
+      };
+    });
+
+    const custom: CommunicationSymbol[] = (preferences.customCommunicationSymbols ?? []).map(
+      (c) => ({
+        id: c.id,
+        label: c.label,
+        spokenText: c.spokenText || c.label,
+        category: c.category,
+        illustration: c.illustration,
+        illustrationAlt: `${c.label} picture tile`,
+      }),
+    );
+
+    return [...custom, ...builtIn];
+  }, [hiddenSet, preferences.communicationLabelOverrides, preferences.customCommunicationSymbols]);
+
   const visibleSymbols = useMemo(() => {
-    const allowed = COMMUNICATION_SYMBOLS.filter((s) => !hiddenSet.has(s.id));
-    if (activeCategory === 'all') return allowed;
-    return allowed.filter((s) => s.category === activeCategory);
-  }, [activeCategory, hiddenSet]);
+    if (activeCategory === 'all') return allMergedSymbols;
+    return allMergedSymbols.filter((s) => s.category === activeCategory);
+  }, [activeCategory, allMergedSymbols]);
 
   const speakSymbol = (symbol: CommunicationSymbol) => {
     setLastTappedId(symbol.id);
@@ -101,10 +127,8 @@ export function CommunicationBoard() {
   };
 
   const handleTileTap = (symbol: CommunicationSymbol) => {
-    // Always speak immediately on tap!
     speakSymbol(symbol);
 
-    // Only collect into the sentence area if the optional sentence builder is open
     if (sentenceModeOpen) {
       tokenCounterRef.current += 1;
       setMessage((prev) => [
@@ -170,32 +194,141 @@ export function CommunicationBoard() {
     preferences.focusedStartOnly && preferences.startScreen !== 'home';
 
   return (
-    <div className="space-y-5">
-      {!isFocusedSingleScreen && (
-        <div>
-          <Link href="/learn" className="pipkin-btn pipkin-btn-secondary text-sm">
-            <BackIcon size={20} />
-            <span>Back to Home</span>
-          </Link>
-        </div>
-      )}
+    <div className="space-y-4">
+      <h1 className="sr-only">Communication Board</h1>
 
-      {/* Ultra-simple header with zero extra controls */}
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-0.5">
-          <h1 className="font-bold text-[var(--pipkin-ink)]">Tap a tile to speak</h1>
-          <p className="pipkin-optional-detail text-sm text-[var(--pipkin-muted-ink)]">
-            Every tap speaks out loud right away.
+      {/* Compact Top Bar: Back (if not focused), Make a sentence button up top, small caregiver tip */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          {!isFocusedSingleScreen && (
+            <Link href="/learn" className="pipkin-btn pipkin-btn-secondary text-sm">
+              <BackIcon size={20} />
+              <span>Back to Home</span>
+            </Link>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setSentenceModeOpen((open) => !open)}
+            aria-expanded={sentenceModeOpen}
+            className={`pipkin-btn text-sm ${
+              sentenceModeOpen ? 'pipkin-btn-primary' : 'pipkin-btn-secondary'
+            }`}
+          >
+            <span>{sentenceModeOpen ? 'Close sentence area' : 'Make a sentence'}</span>
+          </button>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {preferences.audioPreference === 'off' && (
+            <span className="inline-flex items-center gap-1.5 rounded-[10px] border border-[var(--pipkin-border)] bg-[var(--pipkin-surface)] px-3 py-1.5 text-xs font-bold text-[var(--pipkin-muted-ink)]">
+              <AudioOffIcon size={16} />
+              <span>Silent mode</span>
+            </span>
+          )}
+          <p className="pipkin-optional-detail text-xs text-[var(--pipkin-muted-ink)]">
+            Caregiver note: Tapping any tile speaks immediately.
           </p>
         </div>
+      </div>
 
-        {preferences.audioPreference === 'off' && (
-          <span className="inline-flex items-center gap-1.5 rounded-[10px] border border-[var(--pipkin-border)] bg-[var(--pipkin-surface)] px-3 py-2 text-xs font-bold text-[var(--pipkin-muted-ink)]">
-            <AudioOffIcon size={16} />
-            <span>Silent mode (audio off)</span>
-          </span>
-        )}
-      </header>
+      {/* Optional Sentence Area at the Top — Only Visible When Needed */}
+      {sentenceModeOpen && (
+        <section
+          aria-label="Sentence area"
+          className="pipkin-card border-2 border-[var(--pipkin-forest)] p-4 sm:p-5 space-y-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-bold text-[var(--pipkin-ink)]">Sentence area</h2>
+            <div className="flex flex-wrap items-center gap-2">
+              {preferences.audioPreference !== 'off' && (
+                <button
+                  type="button"
+                  onClick={handleSpeakSentence}
+                  disabled={message.length === 0 || !speechSupported}
+                  aria-pressed={speakingSentence}
+                  className="pipkin-btn pipkin-btn-primary"
+                >
+                  <AudioIcon size={20} />
+                  <span>{speakingSentence ? 'Stop speaking' : 'Speak sentence'}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={clearMessage}
+                disabled={message.length === 0}
+                className="pipkin-btn pipkin-btn-secondary"
+              >
+                <TrashIcon size={18} />
+                <span>Clear</span>
+              </button>
+            </div>
+          </div>
+
+          <div
+            aria-live="polite"
+            className="min-h-[88px] rounded-[12px] border border-[var(--pipkin-border)] bg-[var(--pipkin-page)] p-3"
+          >
+            {message.length === 0 ? (
+              <p className="py-4 text-center text-sm text-[var(--pipkin-muted-ink)]">
+                Tap tiles below to put words together here.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                <p className="text-lg font-bold text-[var(--pipkin-ink)]">
+                  {assembledDisplayText}
+                </p>
+                <ul className="flex flex-wrap gap-3">
+                  {message.map((token, idx) => (
+                    <li
+                      key={token.uid}
+                      className="flex flex-col items-center gap-1.5 rounded-[12px] border border-[var(--pipkin-border-strong)] bg-[var(--pipkin-surface)] p-2.5 min-w-[108px]"
+                    >
+                      <div className="w-14">
+                        <Illustration
+                          name={token.symbol.illustration}
+                          alt={token.symbol.illustrationAlt}
+                        />
+                      </div>
+                      <span className="text-sm font-bold text-center text-[var(--pipkin-ink)]">
+                        {token.symbol.label}
+                      </span>
+                      <div className="flex items-center gap-1 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => moveToken(idx, -1)}
+                          disabled={idx === 0}
+                          aria-label={`Move ${token.symbol.label} left`}
+                          className="rounded-[6px] border border-[var(--pipkin-border-strong)] px-2 py-1 text-xs font-bold disabled:opacity-40 cursor-pointer"
+                        >
+                          &larr;
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => moveToken(idx, 1)}
+                          disabled={idx === message.length - 1}
+                          aria-label={`Move ${token.symbol.label} right`}
+                          className="rounded-[6px] border border-[var(--pipkin-border-strong)] px-2 py-1 text-xs font-bold disabled:opacity-40 cursor-pointer"
+                        >
+                          &rarr;
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeToken(token.uid)}
+                          aria-label={`Remove ${token.symbol.label}`}
+                          className="rounded-[6px] border border-[var(--pipkin-danger)] px-2 py-1 text-xs font-bold text-[var(--pipkin-danger)] cursor-pointer"
+                        >
+                          <CloseIcon size={14} />
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* Simple Category Filter Pills */}
       <nav aria-label="Symbol categories" className="flex flex-wrap gap-2">
@@ -230,12 +363,12 @@ export function CommunicationBoard() {
         </p>
       )}
 
-      {/* Main Rock-Solid, Zero-Shift Speaking Tiles Grid */}
+      {/* Main Rock-Solid Speaking Tiles Grid */}
       {visibleSymbols.length === 0 ? (
         <div className="pipkin-card p-6 text-center space-y-2">
           <p className="font-bold text-[var(--pipkin-ink)]">No tiles shown in this category.</p>
           <p className="text-sm text-[var(--pipkin-muted-ink)]">
-            Choose &ldquo;All tiles&rdquo; or ask a caregiver to turn symbols on in Preferences.
+            Choose &ldquo;All tiles&rdquo; or add custom tiles in Learner Preferences.
           </p>
         </div>
       ) : (
@@ -277,118 +410,7 @@ export function CommunicationBoard() {
         </section>
       )}
 
-      {/* Optional Separate Sentence Area — Only Opens If Child Needs to Build a Sentence */}
-      <section aria-label="Optional sentence builder" className="pt-3 border-t border-[var(--pipkin-border)] space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={() => setSentenceModeOpen((open) => !open)}
-            aria-expanded={sentenceModeOpen}
-            className="pipkin-btn pipkin-btn-secondary text-sm"
-          >
-            <span>{sentenceModeOpen ? 'Hide sentence area' : 'Make a sentence (optional)'}</span>
-          </button>
-          <p className="pipkin-optional-detail text-xs text-[var(--pipkin-muted-ink)]">
-            Only needed if you want to put several tiles together into one sentence.
-          </p>
-        </div>
-
-        {sentenceModeOpen && (
-          <div className="pipkin-card border-2 border-[var(--pipkin-forest)] p-4 sm:p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-base font-bold text-[var(--pipkin-ink)]">Sentence area</h2>
-              <div className="flex flex-wrap items-center gap-2">
-                {preferences.audioPreference !== 'off' && (
-                  <button
-                    type="button"
-                    onClick={handleSpeakSentence}
-                    disabled={message.length === 0 || !speechSupported}
-                    aria-pressed={speakingSentence}
-                    className="pipkin-btn pipkin-btn-primary"
-                  >
-                    <AudioIcon size={20} />
-                    <span>{speakingSentence ? 'Stop speaking' : 'Speak sentence'}</span>
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={clearMessage}
-                  disabled={message.length === 0}
-                  className="pipkin-btn pipkin-btn-secondary"
-                >
-                  <TrashIcon size={18} />
-                  <span>Clear</span>
-                </button>
-              </div>
-            </div>
-
-            <div
-              aria-live="polite"
-              className="min-h-[92px] rounded-[12px] border border-[var(--pipkin-border)] bg-[var(--pipkin-page)] p-3"
-            >
-              {message.length === 0 ? (
-                <p className="py-5 text-center text-[var(--pipkin-muted-ink)]">
-                  Tap tiles above to collect them into a sentence here.
-                </p>
-              ) : (
-                <div className="space-y-3">
-                  <p className="text-lg font-bold text-[var(--pipkin-ink)]">
-                    {assembledDisplayText}
-                  </p>
-                  <ul className="flex flex-wrap gap-3">
-                    {message.map((token, idx) => (
-                      <li
-                        key={token.uid}
-                        className="flex flex-col items-center gap-1.5 rounded-[12px] border border-[var(--pipkin-border-strong)] bg-[var(--pipkin-surface)] p-2.5 min-w-[112px]"
-                      >
-                        <div className="w-16">
-                          <Illustration
-                            name={token.symbol.illustration}
-                            alt={token.symbol.illustrationAlt}
-                          />
-                        </div>
-                        <span className="text-sm font-bold text-center text-[var(--pipkin-ink)]">
-                          {token.symbol.label}
-                        </span>
-                        <div className="flex items-center gap-1 pt-1">
-                          <button
-                            type="button"
-                            onClick={() => moveToken(idx, -1)}
-                            disabled={idx === 0}
-                            aria-label={`Move ${token.symbol.label} left`}
-                            className="rounded-[6px] border border-[var(--pipkin-border-strong)] px-2 py-1 text-xs font-bold disabled:opacity-40 cursor-pointer"
-                          >
-                            &larr;
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => moveToken(idx, 1)}
-                            disabled={idx === message.length - 1}
-                            aria-label={`Move ${token.symbol.label} right`}
-                            className="rounded-[6px] border border-[var(--pipkin-border-strong)] px-2 py-1 text-xs font-bold disabled:opacity-40 cursor-pointer"
-                          >
-                            &rarr;
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => removeToken(token.uid)}
-                            aria-label={`Remove ${token.symbol.label}`}
-                            className="rounded-[6px] border border-[var(--pipkin-danger)] px-2 py-1 text-xs font-bold text-[var(--pipkin-danger)] cursor-pointer"
-                          >
-                            <CloseIcon size={14} />
-                          </button>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-      </section>
-
-      <p className="pipkin-optional-detail text-xs text-[var(--pipkin-muted-ink)]">
+      <p className="pipkin-optional-detail text-xs text-[var(--pipkin-muted-ink)] pt-2">
         Pipkin&apos;s picture board is a customizable communication support, not a replacement for an
         individualized AAC evaluation or a speech-language professional.
       </p>
