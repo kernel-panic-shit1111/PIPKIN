@@ -1,0 +1,263 @@
+@import "tailwindcss";
+
+/* ==========================================================================
+   Pipkin Design System Tokens
+   Calm, warm, editorial educational product inspired by paper, ink, plants,
+   and natural materials. Strictly WCAG 2.2 AA+ contrast.
+   ========================================================================== */
+
+:root {
+  --pipkin-page: #F6F5F0;
+  --pipkin-surface: #FFFFFF;
+  --pipkin-surface-subtle: #FBFBF8;
+  --pipkin-ink: #202723;
+  --pipkin-muted-ink: #535E57;
+  --pipkin-forest: #2E5A4B;
+  --pipkin-forest-hover: #24473B;
+  --pipkin-forest-text: #FFFFFF;
+  --pipkin-sage: #E6EEE7;
+  --pipkin-sky: #DFE9ED;
+  --pipkin-ochre: #F0E3C8;
+  --pipkin-clay: #EAD9D2;
+  --pipkin-lavender-paper: #E9E6EE;
+  --pipkin-moss-paper: #E8EDE0;
+  --pipkin-border: #D9DDD6;
+  --pipkin-border-strong: #B8C0B4;
+  --pipkin-focus: #1B5E9A;
+  --pipkin-danger: #A33B32;
+  --pipkin-danger-soft: #F9ECEA;
+  --pipkin-success: #255943;
+  --pipkin-success-soft: #E4F0E8;
+
+  --pipkin-radius-sm: 10px;
+  --pipkin-radius-md: 16px;
+  --pipkin-radius-lg: 22px;
+
+  --pipkin-text-scale: 1;
+  --pipkin-transition: 160ms ease;
+}
+
+/* Live Learner Personalization Overrides */
+[data-text-size="large"] {
+  --pipkin-text-scale: 1.16;
+}
+
+[data-text-size="extra-large"] {
+  --pipkin-text-scale: 1.3;
+}
+
+[data-visual="high-contrast"] {
+  --pipkin-page: #FFFFFF;
+  --pipkin-surface: #FFFFFF;
+  --pipkin-surface-subtle: #F7F7F5;
+  --pipkin-ink: #111412;
+  --pipkin-muted-ink: #28302B;
+  --pipkin-forest: #154033;
+  --pipkin-forest-hover: #0E2E24;
+  --pipkin-forest-text: #FFFFFF;
+  --pipkin-sage: #EDF4EE;
+  --pipkin-sky: #E8F1F5;
+  --pipkin-ochre: #FAF0D7;
+  --pipkin-clay: #F6E9E4;
+  --pipkin-border: #202723;
+  --pipkin-border-strong: #111412;
+  --pipkin-focus: #00449E;
+  --pipkin-danger: #8E1F16;
+}
+
+[data-motion="reduced"],
+[data-motion="reduced"] *,
+[data-motion="reduced"] *::before,
+[data-motion="reduced"] *::after {
+  --pipkin-transition: 0ms;
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Reduced clutter hides non-essential supporting descriptions on child views */
+[data-visual="reduced-clutter"] .pipkin-optional-detail {
+  display: none;
+}
+
+/* Base layout rules */
+html {
+  background-color: var(--pipkin-page);
+  color: var(--pipkin-ink);
+  font-family: var(--font-atkinson), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  background-color: var(--pipkin-page);
+  color: var(--pipkin-ink);
+  margin: 0;
+  min-height: 100vh;
+}
+
+/* Apply learner text scaling to child-facing wrapper cleanly */
+.pipkin-child-shell {
+  font-size: calc(1.0625rem * var(--pipkin-text-scale));
+}
+
+.pipkin-child-shell h1 {
+  font-size: calc(1.85rem * var(--pipkin-text-scale));
+  line-height: 1.2;
+}
+
+.pipkin-child-shell h2 {
+  font-size: calc(1.4rem * var(--pipkin-text-scale));
+  line-height: 1.25;
+}
+
+.pipkin-child-shell h3 {
+  font-size: calc(1.18rem * var(--pipkin-text-scale));
+  line-height: 1.3;
+}
+
+/* Strong, unmistakable keyboard focus indicator */
+:focus-visible {
+  outline: 3px solid var(--pipkin-focus);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+[data-input="switch"] :focus-visible,
+[data-input="keyboard"] :focus-visible {
+  outline: 4px solid var(--pipkin-focus);
+  outline-offset: 4px;
+}
+
+/* Skip to content link */
+.pipkin-skip-link {
+  position: absolute;
+  top: -120px;
+  left: 16px;
+  z-index: 100;
+  padding: 12px 18px;
+  background: var(--pipkin-forest);
+  color: var(--pipkin-forest-text);
+  border-radius: var(--pipkin-radius-sm);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.pipkin-skip-link:focus {
+  top: 16px;
+}
+
+/* Reusable semantic component surfaces */
+.pipkin-card {
+  background: var(--pipkin-surface);
+  border: 1.5px solid var(--pipkin-border);
+  border-radius: var(--pipkin-radius-md);
+}
+
+.pipkin-card-interactive {
+  background: var(--pipkin-surface);
+  border: 1.5px solid var(--pipkin-border);
+  border-radius: var(--pipkin-radius-md);
+  transition: border-color var(--pipkin-transition), background-color var(--pipkin-transition);
+}
+
+.pipkin-card-interactive:hover {
+  border-color: var(--pipkin-forest);
+}
+
+.pipkin-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 48px;
+  padding: 0.7rem 1.25rem;
+  border-radius: var(--pipkin-radius-sm);
+  font-weight: 700;
+  font-size: inherit;
+  line-height: 1.2;
+  cursor: pointer;
+  text-decoration: none;
+  border: 1.5px solid transparent;
+  transition: background-color var(--pipkin-transition), border-color var(--pipkin-transition), color var(--pipkin-transition);
+}
+
+.pipkin-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.pipkin-btn-primary {
+  background-color: var(--pipkin-forest);
+  color: var(--pipkin-forest-text);
+  border-color: var(--pipkin-forest);
+}
+
+.pipkin-btn-primary:hover:not(:disabled) {
+  background-color: var(--pipkin-forest-hover);
+  border-color: var(--pipkin-forest-hover);
+}
+
+.pipkin-btn-secondary {
+  background-color: var(--pipkin-surface);
+  color: var(--pipkin-ink);
+  border-color: var(--pipkin-border-strong);
+}
+
+.pipkin-btn-secondary:hover:not(:disabled) {
+  background-color: var(--pipkin-sage);
+  border-color: var(--pipkin-forest);
+}
+
+.pipkin-btn-soft {
+  background-color: var(--pipkin-sage);
+  color: var(--pipkin-ink);
+  border-color: var(--pipkin-border);
+}
+
+.pipkin-btn-soft:hover:not(:disabled) {
+  border-color: var(--pipkin-forest);
+}
+
+.pipkin-btn-danger {
+  background-color: var(--pipkin-danger);
+  color: #FFFFFF;
+  border-color: var(--pipkin-danger);
+}
+
+.pipkin-btn-danger:hover:not(:disabled) {
+  background-color: #842E27;
+}
+
+.pipkin-input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0.65rem 0.9rem;
+  background: var(--pipkin-surface);
+  color: var(--pipkin-ink);
+  border: 1.5px solid var(--pipkin-border-strong);
+  border-radius: var(--pipkin-radius-sm);
+  font-size: 1rem;
+}
+
+.pipkin-input:focus {
+  border-color: var(--pipkin-focus);
+}
+
+/* Tactile paper grain subtle border line for editorial sections */
+.pipkin-rule {
+  border: 0;
+  border-top: 1.5px solid var(--pipkin-border);
+}

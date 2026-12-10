@@ -1,0 +1,14 @@
+node_modules/
+.next/
+out/
+data/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+.env
+.env.local
+.env.*.local
+*.tsbuildinfo
+playwright-report/
+test-results/
+.DS_Store
