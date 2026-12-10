@@ -1,3 +1,4 @@
+import React, { Suspense } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
@@ -28,13 +29,15 @@ export default async function SignUpPage() {
 
       {clerkEnabled ? (
         <div className="flex justify-center">
-          <SignUp
-            path="/sign-up"
-            routing="path"
-            signInUrl="/sign-in"
-            fallbackRedirectUrl="/caregiver/learners/new"
-            appearance={PIPKIN_CLERK_APPEARANCE}
-          />
+          <Suspense fallback={<p className="text-sm text-[var(--pipkin-muted-ink)]">Loading sign up...</p>}>
+            <SignUp
+              path="/sign-up"
+              routing="path"
+              signInUrl="/sign-in"
+              fallbackRedirectUrl="/caregiver/learners/new"
+              appearance={PIPKIN_CLERK_APPEARANCE}
+            />
+          </Suspense>
         </div>
       ) : (
         <div className="pipkin-card p-6 space-y-4">

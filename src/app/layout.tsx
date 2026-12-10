@@ -27,30 +27,26 @@ export default function RootLayout({
 }>) {
   const clerkEnabled = isClerkConfigured();
 
-  const bodyContent = (
+  return (
     <html lang="en" className={atkinson.variable}>
       <body>
         <a href="#main-content" className="pipkin-skip-link">
           Skip to main content
         </a>
-        {children}
+        {clerkEnabled ? (
+          <ClerkProvider
+            appearance={PIPKIN_CLERK_APPEARANCE}
+            signInUrl="/sign-in"
+            signUpUrl="/sign-up"
+            signInFallbackRedirectUrl="/caregiver"
+            signUpFallbackRedirectUrl="/caregiver/learners/new"
+          >
+            {children}
+          </ClerkProvider>
+        ) : (
+          children
+        )}
       </body>
     </html>
   );
-
-  if (clerkEnabled) {
-    return (
-      <ClerkProvider
-        appearance={PIPKIN_CLERK_APPEARANCE}
-        signInUrl="/sign-in"
-        signUpUrl="/sign-up"
-        signInFallbackRedirectUrl="/caregiver"
-        signUpFallbackRedirectUrl="/caregiver/learners/new"
-      >
-        {bodyContent}
-      </ClerkProvider>
-    );
-  }
-
-  return bodyContent;
 }

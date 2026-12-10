@@ -1,3 +1,4 @@
+import React, { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { SignIn } from '@clerk/nextjs';
@@ -28,13 +29,15 @@ export default async function SignInPage() {
 
       {clerkEnabled ? (
         <div className="flex justify-center">
-          <SignIn
-            path="/sign-in"
-            routing="path"
-            signUpUrl="/sign-up"
-            fallbackRedirectUrl="/caregiver"
-            appearance={PIPKIN_CLERK_APPEARANCE}
-          />
+          <Suspense fallback={<p className="text-sm text-[var(--pipkin-muted-ink)]">Loading sign in...</p>}>
+            <SignIn
+              path="/sign-in"
+              routing="path"
+              signUpUrl="/sign-up"
+              fallbackRedirectUrl="/caregiver"
+              appearance={PIPKIN_CLERK_APPEARANCE}
+            />
+          </Suspense>
         </div>
       ) : (
         <div className="space-y-5">
