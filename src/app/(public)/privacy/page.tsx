@@ -3,6 +3,9 @@ import Link from 'next/link';
 
 export const metadata: Metadata = {
   title: 'Privacy Summary',
+  description:
+    'Plain-language summary of what Pipkin stores, what it never collects, and how caregivers control and permanently delete learner records.',
+  alternates: { canonical: '/privacy' },
 };
 
 export default function PrivacyPage() {

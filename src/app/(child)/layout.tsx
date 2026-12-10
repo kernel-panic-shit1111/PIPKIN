@@ -1,7 +1,12 @@
 import React from 'react';
+import type { Metadata } from 'next';
 import { getActiveLearnerForCurrentCaregiver } from '@/lib/auth/session';
 import { LearnerProvider } from '@/components/accessibility/LearnerContext';
 import { ChildHeader } from '@/components/layout/ChildHeader';
+
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 export default async function ChildLayout({ children }: { children: React.ReactNode }) {
   const { caregiver, learner } = await getActiveLearnerForCurrentCaregiver();

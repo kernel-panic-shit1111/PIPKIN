@@ -32,12 +32,12 @@ export default async function LandingPage() {
           <div className="flex flex-wrap items-center gap-3 pt-2">
             {caregiver ? (
               <>
-                <Link href="/caregiver" className="pipkin-btn pipkin-btn-primary">
+                <a href="/caregiver" className="pipkin-btn pipkin-btn-primary">
                   Open caregiver dashboard
-                </Link>
-                <Link href={childStartHref} className="pipkin-btn pipkin-btn-secondary">
+                </a>
+                <a href={childStartHref} className="pipkin-btn pipkin-btn-secondary">
                   Enter child mode
-                </Link>
+                </a>
               </>
             ) : clerkEnabled ? (
               <>

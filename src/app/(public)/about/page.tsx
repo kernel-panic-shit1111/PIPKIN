@@ -3,6 +3,9 @@ import Link from 'next/link';
 
 export const metadata: Metadata = {
   title: 'About & Accessibility',
+  description:
+    'Learn about Pipkin’s inclusive design approach, WCAG 2.2 AA accessibility commitment, and clear boundaries as an educational support tool.',
+  alternates: { canonical: '/about' },
 };
 
 export default function AboutPage() {

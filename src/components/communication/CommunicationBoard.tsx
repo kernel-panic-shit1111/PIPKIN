@@ -283,7 +283,7 @@ export function CommunicationBoard() {
               </p>
             ) : (
               <div className="space-y-3">
-                <p className="text-lg font-bold text-[var(--pipkin-ink)]">
+                <p className="text-lg font-bold text-[var(--pipkin-ink)] break-words">
                   {assembledDisplayText}
                 </p>
                 <ul className="flex flex-wrap gap-3">
@@ -409,7 +409,7 @@ export function CommunicationBoard() {
                 >
                   <Illustration name={sym.illustration} alt={sym.illustrationAlt} />
                 </div>
-                <span className="text-lg font-bold text-[var(--pipkin-ink)] leading-snug">
+                <span className="text-lg font-bold text-[var(--pipkin-ink)] leading-snug break-words w-full">
                   {sym.label}
                 </span>
               </button>

@@ -8,6 +8,9 @@ import { isClerkConfigured, PIPKIN_CLERK_APPEARANCE } from '@/lib/auth/clerk-con
 
 export const metadata: Metadata = {
   title: 'Create Caregiver Account',
+  description:
+    'Create a private Pipkin caregiver account to set up a calm, personalized learning and communication space for your child.',
+  alternates: { canonical: '/sign-up' },
 };
 
 export default async function SignUpPage() {

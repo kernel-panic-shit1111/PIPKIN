@@ -8,6 +8,9 @@ import { SignInForm } from '@/components/forms/SignInForm';
 
 export const metadata: Metadata = {
   title: 'Caregiver Sign In',
+  description:
+    'Sign in to your Pipkin caregiver account to manage learner profiles, sensory preferences, speaking tiles, and activities.',
+  alternates: { canonical: '/sign-in' },
 };
 
 export default async function SignInPage() {

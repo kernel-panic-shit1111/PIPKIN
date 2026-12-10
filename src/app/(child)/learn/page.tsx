@@ -39,9 +39,9 @@ export default async function ChildHomePage() {
             Ask a caregiver to turn on learning areas in Learner Preferences.
           </p>
           <div>
-            <Link href="/caregiver" className="pipkin-btn pipkin-btn-primary">
+            <a href="/caregiver" className="pipkin-btn pipkin-btn-primary">
               Go to caregiver area
-            </Link>
+            </a>
           </div>
         </section>
       ) : (

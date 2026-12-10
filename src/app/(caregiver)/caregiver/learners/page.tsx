@@ -52,10 +52,10 @@ export default async function CaregiverLearnersPage() {
               key={learner.id}
               className="pipkin-card p-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
             >
-              <div className="flex items-center gap-4">
-                <LearnerAvatar avatarKey={learner.avatarKey} size={56} />
-                <div>
-                  <h2 className="text-xl font-bold text-[var(--pipkin-ink)]">
+              <div className="flex items-center gap-4 min-w-0">
+                <LearnerAvatar avatarKey={learner.avatarKey} size={56} className="shrink-0" />
+                <div className="min-w-0">
+                  <h2 className="text-xl font-bold text-[var(--pipkin-ink)] break-words">
                     {learner.displayName}
                   </h2>
                   <p className="text-sm text-[var(--pipkin-muted-ink)]">

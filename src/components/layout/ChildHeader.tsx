@@ -36,9 +36,11 @@ export function ChildHeader() {
           )}
 
           {learner && (
-            <div className="flex items-center gap-2.5 rounded-[12px] bg-[var(--pipkin-page)] px-3 py-1.5 border border-[var(--pipkin-border)]">
-              <LearnerAvatar avatarKey={learner.avatarKey} size={34} />
-              <span className="font-bold text-[var(--pipkin-ink)]">{learner.displayName}</span>
+            <div className="flex items-center gap-2.5 rounded-[12px] bg-[var(--pipkin-page)] px-3 py-1.5 border border-[var(--pipkin-border)] min-w-0">
+              <LearnerAvatar avatarKey={learner.avatarKey} size={34} className="shrink-0" />
+              <span className="font-bold text-[var(--pipkin-ink)] truncate max-w-[160px] sm:max-w-[260px]">
+                {learner.displayName}
+              </span>
             </div>
           )}
         </div>
@@ -77,9 +79,9 @@ export function ChildHeader() {
         >
           <div className="mx-auto max-w-4xl space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-lg font-bold text-[var(--pipkin-ink)]">
+              <p className="text-lg font-bold text-[var(--pipkin-ink)]">
                 Would you like help or a break?
-              </h2>
+              </p>
               <AudioButton
                 text="You are in Pipkin. You can go back to Home, open the Communication Board, or take a break anytime."
                 audioPreference={preferences.audioPreference}

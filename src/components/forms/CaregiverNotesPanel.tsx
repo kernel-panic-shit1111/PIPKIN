@@ -127,8 +127,10 @@ export function CaregiverNotesPanel({
               key={note.id}
               className="flex items-start justify-between gap-4 rounded-[12px] border border-[var(--pipkin-border)] bg-[var(--pipkin-surface-subtle)] p-4"
             >
-              <div className="space-y-1">
-                <p className="text-sm text-[var(--pipkin-ink)] whitespace-pre-wrap">{note.noteText}</p>
+              <div className="space-y-1 min-w-0 flex-1">
+                <p className="text-sm text-[var(--pipkin-ink)] whitespace-pre-wrap break-words">
+                  {note.noteText}
+                </p>
                 <p className="text-xs text-[var(--pipkin-muted-ink)]">
                   Saved {new Date(note.createdAt).toLocaleDateString('en-US', { dateStyle: 'medium' })}
                 </p>

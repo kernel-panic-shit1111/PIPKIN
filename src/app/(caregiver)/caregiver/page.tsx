@@ -72,7 +72,7 @@ export default async function CaregiverDashboardPage() {
                       <LearnerAvatar avatarKey={profile.avatarKey} size={60} />
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="text-xl font-bold text-[var(--pipkin-ink)]">
+                          <h3 className="text-xl font-bold text-[var(--pipkin-ink)] break-words">
                             {profile.displayName}
                           </h3>
                           {isActive && (

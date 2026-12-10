@@ -43,9 +43,9 @@ export function PublicHeader({
           </Link>
           {signedIn ? (
             <div className="flex items-center gap-3">
-              <Link href="/caregiver" className="pipkin-btn pipkin-btn-primary text-sm">
+              <a href="/caregiver" className="pipkin-btn pipkin-btn-primary text-sm">
                 Caregiver area
-              </Link>
+              </a>
               {clerkEnabled && <UserButton />}
             </div>
           ) : clerkEnabled ? (
