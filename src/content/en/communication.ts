@@ -136,7 +136,7 @@ export const COMMUNICATION_SYMBOLS: CommunicationSymbol[] = [
   {
     id: 'sym-water',
     label: 'Water',
-    spokenText: 'water',
+    spokenText: 'Water',
     category: 'food-drink',
     illustration: 'sym-water',
     illustrationAlt: 'Glass of clean water',
@@ -144,7 +144,7 @@ export const COMMUNICATION_SYMBOLS: CommunicationSymbol[] = [
   {
     id: 'sym-snack',
     label: 'Snack',
-    spokenText: 'a snack',
+    spokenText: 'Snack',
     category: 'food-drink',
     illustration: 'sym-snack',
     illustrationAlt: 'An apple representing a snack',
@@ -152,7 +152,7 @@ export const COMMUNICATION_SYMBOLS: CommunicationSymbol[] = [
   {
     id: 'sym-meal',
     label: 'Food / Meal',
-    spokenText: 'food',
+    spokenText: 'Food',
     category: 'food-drink',
     illustration: 'sym-meal',
     illustrationAlt: 'Plate and utensils representing a meal',
@@ -196,7 +196,7 @@ export const COMMUNICATION_SYMBOLS: CommunicationSymbol[] = [
   {
     id: 'sym-play',
     label: 'Play',
-    spokenText: 'to play',
+    spokenText: 'Play',
     category: 'places',
     illustration: 'sym-play',
     illustrationAlt: 'Wooden blocks representing play',
@@ -204,7 +204,7 @@ export const COMMUNICATION_SYMBOLS: CommunicationSymbol[] = [
   {
     id: 'sym-book',
     label: 'Book',
-    spokenText: 'a book',
+    spokenText: 'Book',
     category: 'places',
     illustration: 'sym-book',
     illustrationAlt: 'Closed book symbol',
@@ -212,7 +212,7 @@ export const COMMUNICATION_SYMBOLS: CommunicationSymbol[] = [
   {
     id: 'sym-music',
     label: 'Music',
-    spokenText: 'music',
+    spokenText: 'Music',
     category: 'places',
     illustration: 'sym-music',
     illustrationAlt: 'Musical notes symbol',
@@ -220,7 +220,7 @@ export const COMMUNICATION_SYMBOLS: CommunicationSymbol[] = [
   {
     id: 'sym-outside',
     label: 'Outside',
-    spokenText: 'to go outside',
+    spokenText: 'Outside',
     category: 'places',
     illustration: 'sym-outside',
     illustrationAlt: 'Sun and green hill representing outside',
@@ -228,7 +228,7 @@ export const COMMUNICATION_SYMBOLS: CommunicationSymbol[] = [
   {
     id: 'sym-home',
     label: 'Home',
-    spokenText: 'to go home',
+    spokenText: 'Home',
     category: 'places',
     illustration: 'sym-home',
     illustrationAlt: 'House symbol representing home',
@@ -238,7 +238,7 @@ export const COMMUNICATION_SYMBOLS: CommunicationSymbol[] = [
   {
     id: 'sym-caregiver',
     label: 'Caregiver / Family',
-    spokenText: 'my caregiver',
+    spokenText: 'Family',
     category: 'people',
     illustration: 'sym-caregiver',
     illustrationAlt: 'Adult and child together representing caregiver or family',
@@ -246,7 +246,7 @@ export const COMMUNICATION_SYMBOLS: CommunicationSymbol[] = [
   {
     id: 'sym-teacher',
     label: 'Teacher',
-    spokenText: 'my teacher',
+    spokenText: 'Teacher',
     category: 'people',
     illustration: 'sym-teacher',
     illustrationAlt: 'Adult with a book representing teacher',
@@ -254,7 +254,7 @@ export const COMMUNICATION_SYMBOLS: CommunicationSymbol[] = [
   {
     id: 'sym-friend',
     label: 'Friend',
-    spokenText: 'a friend',
+    spokenText: 'Friend',
     category: 'people',
     illustration: 'sym-friend',
     illustrationAlt: 'Two children side by side representing friend',
