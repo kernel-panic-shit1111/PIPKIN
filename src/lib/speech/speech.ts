@@ -98,9 +98,25 @@ export const VOICE_PRESETS: VoicePresetConfig[] = [
 let cachedVoices: SpeechSynthesisVoice[] = [];
 let activeUtteranceId = 0;
 let activeAudioElement: HTMLAudioElement | null = null;
+let externalTtsEnabled: boolean | null = null;
+let externalTtsProbeStarted = false;
+const externalAudioCache = new Map<string, string>();
 
 // Add symbol IDs here once custom recorded clips are placed in /public/audio/en/<id>.mp3
 const RECORDED_AUDIO_IDS = new Set<string>();
+
+function probeExternalTts(): void {
+  if (typeof window === 'undefined' || externalTtsProbeStarted) return;
+  externalTtsProbeStarted = true;
+  void fetch('/api/tts')
+    .then((r) => (r.ok ? r.json() : { enabled: false }))
+    .then((data) => {
+      externalTtsEnabled = Boolean(data?.enabled);
+    })
+    .catch(() => {
+      externalTtsEnabled = false;
+    });
+}
 
 export function isSpeechSupported(): boolean {
   return (
@@ -153,6 +169,7 @@ function selectVoiceForPreset(
 }
 
 export function warmUpSpeechVoices(onVoicesReady?: (voices: SpeechSynthesisVoice[]) => void): void {
+  probeExternalTts();
   if (!isSpeechSupported()) return;
   const initial = getAvailableEnglishVoices();
   if (initial.length > 0 && onVoicesReady) {
@@ -207,28 +224,87 @@ export function speakText(
 
   stopSpeech();
   const currentId = activeUtteranceId;
+  const preset = options?.voicePreset ?? 'warm-storyteller';
 
+  const playBlobOrUrl = (url: string, fallbackToBrowser: boolean) => {
+    const audio = new Audio(url);
+    activeAudioElement = audio;
+    audio.onplay = () => {
+      if (currentId === activeUtteranceId) onStart?.();
+    };
+    audio.onended = () => {
+      if (currentId === activeUtteranceId) onEnd?.();
+    };
+    audio.onerror = () => {
+      if (currentId !== activeUtteranceId) return;
+      if (fallbackToBrowser) {
+        speakWithBrowser(trimmed, preset, currentId, onStart, onEnd, options);
+      } else {
+        onEnd?.();
+      }
+    };
+    void audio.play().catch(() => {
+      if (currentId !== activeUtteranceId) return;
+      if (fallbackToBrowser) {
+        speakWithBrowser(trimmed, preset, currentId, onStart, onEnd, options);
+      } else {
+        onEnd?.();
+      }
+    });
+  };
+
+  // 1. Zero-latency local recorded audio clip if available for this tile
   if (options?.clipId && RECORDED_AUDIO_IDS.has(options.clipId) && typeof Audio !== 'undefined') {
-    try {
-      const audio = new Audio(`/audio/en/${options.clipId}.mp3`);
-      activeAudioElement = audio;
-      audio.onplay = () => {
-        if (currentId === activeUtteranceId) onStart?.();
-      };
-      audio.onended = () => {
-        if (currentId === activeUtteranceId) onEnd?.();
-      };
-      audio.onerror = () => {
-        if (currentId === activeUtteranceId) onEnd?.();
-      };
-      void audio.play();
-      return { spoke: true };
-    } catch {
-      // Fall through to Web Speech API
-    }
+    playBlobOrUrl(`/audio/en/${options.clipId}.mp3`, true);
+    return { spoke: true };
   }
 
+  // 2. External AI voice (/api/tts — ElevenLabs or OpenAI) with instant client-side cache
+  probeExternalTts();
+  if (externalTtsEnabled && typeof Audio !== 'undefined') {
+    const cacheKey = `${preset}:${trimmed.toLowerCase()}`;
+    const cachedUrl = externalAudioCache.get(cacheKey);
+    if (cachedUrl) {
+      playBlobOrUrl(cachedUrl, true);
+      return { spoke: true };
+    }
+
+    onStart?.();
+    void fetch('/api/tts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: trimmed, voicePreset: preset }),
+    })
+      .then(async (res) => {
+        if (!res.ok) throw new Error('TTS failed');
+        const blob = await res.blob();
+        const objectUrl = URL.createObjectURL(blob);
+        externalAudioCache.set(cacheKey, objectUrl);
+        if (currentId === activeUtteranceId) {
+          playBlobOrUrl(objectUrl, true);
+        }
+      })
+      .catch(() => {
+        if (currentId === activeUtteranceId) {
+          speakWithBrowser(trimmed, preset, currentId, onStart, onEnd, options);
+        }
+      });
+    return { spoke: true };
+  }
+
+  return speakWithBrowser(trimmed, preset, currentId, onStart, onEnd, options);
+}
+
+function speakWithBrowser(
+  trimmed: string,
+  preset: VoicePreset,
+  currentId: number,
+  onStart?: () => void,
+  onEnd?: () => void,
+  options?: { rate?: number; voiceName?: string },
+): SpeechResult {
   if (!isSpeechSupported()) {
+    onEnd?.();
     return { spoke: false, reason: 'unsupported' };
   }
 
@@ -237,7 +313,6 @@ export function speakText(
       window.speechSynthesis.resume();
     }
 
-    const preset = options?.voicePreset ?? 'warm-storyteller';
     const { voice, config } = selectVoiceForPreset(preset, options?.voiceName);
 
     const utterance = new window.SpeechSynthesisUtterance(trimmed);
