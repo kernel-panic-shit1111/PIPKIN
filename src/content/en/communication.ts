@@ -8,7 +8,7 @@ export interface CommunicationCategoryMeta {
 
 export const COMMUNICATION_CATEGORIES: CommunicationCategoryMeta[] = [
   { id: 'boundaries', label: 'Help & Boundaries', surfaceBg: '#F9ECEA' },
-  { id: 'core', label: 'I need / I want', surfaceBg: '#E6EEE7' },
+  { id: 'core', label: 'Core Words', surfaceBg: '#E6EEE7' },
   { id: 'food-drink', label: 'Food & Drink', surfaceBg: '#F0E3C8' },
   { id: 'feelings', label: 'Feelings', surfaceBg: '#EAD9D2' },
   { id: 'places', label: 'Activities & Places', surfaceBg: '#DFE9ED' },
@@ -16,11 +16,11 @@ export const COMMUNICATION_CATEGORIES: CommunicationCategoryMeta[] = [
 ];
 
 export const COMMUNICATION_SYMBOLS: CommunicationSymbol[] = [
-  // Help & Boundaries (always includes refusal, boundaries, pain, toilet, opt-out)
+  // Help & Boundaries
   {
     id: 'sym-help',
-    label: 'I need help',
-    spokenText: 'I need help',
+    label: 'Help',
+    spokenText: 'Help',
     category: 'boundaries',
     illustration: 'sym-help',
     illustrationAlt: 'Two helping hands symbol',
@@ -43,16 +43,16 @@ export const COMMUNICATION_SYMBOLS: CommunicationSymbol[] = [
   },
   {
     id: 'sym-break',
-    label: 'I want a break',
-    spokenText: 'I want a break',
+    label: 'Break',
+    spokenText: 'Break',
     category: 'boundaries',
     illustration: 'sym-break',
     illustrationAlt: 'Pause bars symbol for break',
   },
   {
     id: 'sym-pain',
-    label: 'Something hurts',
-    spokenText: 'Something hurts',
+    label: 'Pain',
+    spokenText: 'Pain',
     category: 'boundaries',
     illustration: 'sym-pain',
     illustrationAlt: 'Bandage symbol indicating pain or discomfort',
@@ -60,7 +60,7 @@ export const COMMUNICATION_SYMBOLS: CommunicationSymbol[] = [
   {
     id: 'sym-toilet',
     label: 'Toilet',
-    spokenText: 'I need the toilet',
+    spokenText: 'Toilet',
     category: 'boundaries',
     illustration: 'sym-toilet',
     illustrationAlt: 'Toilet symbol',
@@ -68,7 +68,7 @@ export const COMMUNICATION_SYMBOLS: CommunicationSymbol[] = [
   {
     id: 'sym-notsure',
     label: 'Not sure',
-    spokenText: 'I am not sure',
+    spokenText: 'Not sure',
     category: 'boundaries',
     illustration: 'sym-notsure',
     illustrationAlt: 'Question mark symbol for not sure',
@@ -82,22 +82,22 @@ export const COMMUNICATION_SYMBOLS: CommunicationSymbol[] = [
     illustrationAlt: 'Three dots symbol for something else',
   },
 
-  // I need / I want (core)
+  // Core Words
   {
     id: 'sym-want',
-    label: 'I want',
-    spokenText: 'I want',
+    label: 'Want',
+    spokenText: 'Want',
     category: 'core',
     illustration: 'sym-want',
-    illustrationAlt: 'Reaching forward symbol for I want',
+    illustrationAlt: 'Reaching forward symbol for Want',
   },
   {
     id: 'sym-need',
-    label: 'I need',
-    spokenText: 'I need',
+    label: 'Need',
+    spokenText: 'Need',
     category: 'core',
     illustration: 'sym-need',
-    illustrationAlt: 'Important mark symbol for I need',
+    illustrationAlt: 'Important mark symbol for Need',
   },
   {
     id: 'sym-yes',
@@ -118,15 +118,15 @@ export const COMMUNICATION_SYMBOLS: CommunicationSymbol[] = [
   {
     id: 'sym-finished',
     label: 'All done',
-    spokenText: 'I am all done',
+    spokenText: 'All done',
     category: 'core',
     illustration: 'sym-finished',
     illustrationAlt: 'Done checkmark symbol',
   },
   {
     id: 'sym-quiet',
-    label: 'Quiet please',
-    spokenText: 'I want quiet',
+    label: 'Quiet',
+    spokenText: 'Quiet',
     category: 'core',
     illustration: 'sym-quiet',
     illustrationAlt: 'Ear defenders symbol for quiet',
@@ -151,18 +151,18 @@ export const COMMUNICATION_SYMBOLS: CommunicationSymbol[] = [
   },
   {
     id: 'sym-meal',
-    label: 'Food / Meal',
+    label: 'Food',
     spokenText: 'Food',
     category: 'food-drink',
     illustration: 'sym-meal',
-    illustrationAlt: 'Plate and utensils representing a meal',
+    illustrationAlt: 'Plate and utensils representing food',
   },
 
   // Feelings
   {
     id: 'sym-happy',
     label: 'Happy',
-    spokenText: 'I feel happy',
+    spokenText: 'Happy',
     category: 'feelings',
     illustration: 'feel-happy',
     illustrationAlt: 'Warm smiling face representing happy',
@@ -170,7 +170,7 @@ export const COMMUNICATION_SYMBOLS: CommunicationSymbol[] = [
   {
     id: 'sym-tired',
     label: 'Tired',
-    spokenText: 'I feel tired',
+    spokenText: 'Tired',
     category: 'feelings',
     illustration: 'feel-tired',
     illustrationAlt: 'Sleepy face representing tired',
@@ -178,7 +178,7 @@ export const COMMUNICATION_SYMBOLS: CommunicationSymbol[] = [
   {
     id: 'sym-worried',
     label: 'Worried',
-    spokenText: 'I feel worried',
+    spokenText: 'Worried',
     category: 'feelings',
     illustration: 'feel-worried',
     illustrationAlt: 'Concerned face representing worried',
@@ -186,7 +186,7 @@ export const COMMUNICATION_SYMBOLS: CommunicationSymbol[] = [
   {
     id: 'sym-sad',
     label: 'Sad',
-    spokenText: 'I feel sad',
+    spokenText: 'Sad',
     category: 'feelings',
     illustration: 'feel-sad',
     illustrationAlt: 'Sad face representing sad',
@@ -237,11 +237,11 @@ export const COMMUNICATION_SYMBOLS: CommunicationSymbol[] = [
   // People
   {
     id: 'sym-caregiver',
-    label: 'Caregiver / Family',
+    label: 'Family',
     spokenText: 'Family',
     category: 'people',
     illustration: 'sym-caregiver',
-    illustrationAlt: 'Adult and child together representing caregiver or family',
+    illustrationAlt: 'Adult and child together representing family',
   },
   {
     id: 'sym-teacher',
@@ -261,8 +261,8 @@ export const COMMUNICATION_SYMBOLS: CommunicationSymbol[] = [
   },
   {
     id: 'sym-space',
-    label: 'Give me space',
-    spokenText: 'Please give me space',
+    label: 'Space',
+    spokenText: 'Space',
     category: 'people',
     illustration: 'sym-space',
     illustrationAlt: 'Person inside a calm dotted circle representing personal space',
