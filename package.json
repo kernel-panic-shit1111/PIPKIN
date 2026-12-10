@@ -3,10 +3,13 @@
   "version": "1.0.0",
   "private": true,
   "description": "Pipkin — Inclusive learning and everyday-skills web application for children with diverse learning needs.",
+  "engines": {
+    "node": ">=22.14.0"
+  },
   "scripts": {
     "dev": "next dev --port 3000",
     "build": "next build",
-    "start": "next start --port 3000",
+    "start": "next start -H 0.0.0.0 -p ${PORT:-3000}",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
