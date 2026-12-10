@@ -47,9 +47,18 @@ export const customCommunicationSymbolSchema = z.object({
   illustration: z.string().trim().min(1).max(64),
 });
 
+export const voicePresetSchema = z.enum([
+  'warm-storyteller',
+  'bright-friend',
+  'calm-gentle',
+  'deep-steady',
+]);
+
 export const learnerPreferencesSchema = z.object({
   textSize: z.enum(['standard', 'large', 'extra-large']).default('standard'),
   audioPreference: z.enum(['user-controlled', 'on', 'off']).default('user-controlled'),
+  voicePreset: voicePresetSchema.default('warm-storyteller'),
+  voiceName: z.string().trim().max(120).optional(),
   motionPreference: z.enum(['standard', 'reduced']).default('standard'),
   visualPresentation: z
     .enum(['standard', 'reduced-clutter', 'high-contrast'])

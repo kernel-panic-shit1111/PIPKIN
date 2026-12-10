@@ -1,33 +1,101 @@
 'use client';
 
-import type { AudioPreference } from '@/types';
+import type { AudioPreference, VoicePreset } from '@/types';
 
 export interface SpeechResult {
   spoke: boolean;
   reason?: 'audio-off' | 'unsupported' | 'empty';
 }
 
-// Preferred natural/warm English voice names across macOS, iOS, Chrome, Edge, and Android
-const PREFERRED_VOICE_PATTERNS = [
-  /samantha.*enhanced/i,
-  /samantha.*premium/i,
-  /karen.*enhanced/i,
-  /moira.*enhanced/i,
-  /google us english/i,
-  /google uk english female/i,
-  /microsoft aria.*natural/i,
-  /microsoft jenny.*natural/i,
-  /samantha/i,
-  /ava/i,
-  /allison/i,
-  /karen/i,
-  /moira/i,
-  /daniel/i,
-  /natural/i,
-  /enhanced/i,
+export interface VoicePresetConfig {
+  id: VoicePreset;
+  label: string;
+  description: string;
+  rate: number;
+  pitch: number;
+  patterns: RegExp[];
+}
+
+export const VOICE_PRESETS: VoicePresetConfig[] = [
+  {
+    id: 'warm-storyteller',
+    label: 'Warm & Friendly',
+    description: 'Clear, expressive everyday voice with natural pacing.',
+    rate: 0.94,
+    pitch: 1.06,
+    patterns: [
+      /samantha.*enhanced/i,
+      /samantha.*premium/i,
+      /google us english/i,
+      /microsoft aria.*natural/i,
+      /microsoft jenny.*natural/i,
+      /samantha/i,
+      /ava/i,
+      /allison/i,
+      /karen/i,
+      /natural/i,
+    ],
+  },
+  {
+    id: 'bright-friend',
+    label: 'Cheerful & Playful',
+    description: 'Livelier, brighter tone with upbeat energy for tiles and play.',
+    rate: 1.02,
+    pitch: 1.24,
+    patterns: [
+      /flo.*english/i,
+      /shelley.*english/i,
+      /sandy.*english/i,
+      /tessa/i,
+      /zoe/i,
+      /victoria/i,
+      /kathy/i,
+      /google uk english female/i,
+      /samantha/i,
+      /karen/i,
+    ],
+  },
+  {
+    id: 'calm-gentle',
+    label: 'Soft & Unhurried',
+    description: 'Gentle, slower voice suited for quiet or sensory-sensitive moments.',
+    rate: 0.84,
+    pitch: 0.96,
+    patterns: [
+      /moira.*enhanced/i,
+      /serena/i,
+      /martha/i,
+      /moira/i,
+      /karen.*enhanced/i,
+      /karen/i,
+      /fiona/i,
+      /kate/i,
+      /google uk english female/i,
+    ],
+  },
+  {
+    id: 'deep-steady',
+    label: 'Warm & Steady (Lower)',
+    description: 'Clear, grounded lower-register voice.',
+    rate: 0.92,
+    pitch: 0.92,
+    patterns: [
+      /daniel.*enhanced/i,
+      /rishi/i,
+      /daniel/i,
+      /oliver/i,
+      /arthur/i,
+      /alex/i,
+      /aaron/i,
+      /google uk english male/i,
+      /microsoft guy.*natural/i,
+      /reed.*english/i,
+      /eddy.*english/i,
+    ],
+  },
 ];
 
-let cachedVoice: SpeechSynthesisVoice | null = null;
+let cachedVoices: SpeechSynthesisVoice[] = [];
 let activeUtteranceId = 0;
 let activeAudioElement: HTMLAudioElement | null = null;
 
@@ -42,29 +110,57 @@ export function isSpeechSupported(): boolean {
   );
 }
 
-function selectBestVoice(): SpeechSynthesisVoice | null {
-  if (!isSpeechSupported()) return null;
+function loadVoices(): SpeechSynthesisVoice[] {
+  if (!isSpeechSupported()) return [];
   const voices = window.speechSynthesis.getVoices();
-  if (!voices || voices.length === 0) return null;
-
-  const englishVoices = voices.filter((v) => v.lang.toLowerCase().startsWith('en'));
-  const pool = englishVoices.length > 0 ? englishVoices : voices;
-
-  for (const pattern of PREFERRED_VOICE_PATTERNS) {
-    const match = pool.find((v) => pattern.test(v.name));
-    if (match) return match;
+  if (voices && voices.length > 0) {
+    cachedVoices = voices;
   }
-
-  // Prefer local service voices over slow remote fallbacks for instant tap-to-speak latency
-  const localEnglish = pool.find((v) => v.localService);
-  return localEnglish ?? pool[0] ?? null;
+  return cachedVoices;
 }
 
-export function warmUpSpeechVoices(): void {
+export function getAvailableEnglishVoices(): SpeechSynthesisVoice[] {
+  const voices = loadVoices();
+  const english = voices.filter((v) => v.lang.toLowerCase().startsWith('en'));
+  // Exclude novelty/robotic macOS voices from the dropdown
+  const novelty = /^(albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox)/i;
+  return english.filter((v) => !novelty.test(v.name));
+}
+
+function selectVoiceForPreset(
+  preset: VoicePreset,
+  explicitVoiceName?: string,
+): { voice: SpeechSynthesisVoice | null; config: VoicePresetConfig } {
+  const config = VOICE_PRESETS.find((p) => p.id === preset) ?? VOICE_PRESETS[0];
+  const voices = loadVoices();
+  if (voices.length === 0) return { voice: null, config };
+
+  if (explicitVoiceName) {
+    const exact = voices.find((v) => v.name === explicitVoiceName);
+    if (exact) return { voice: exact, config };
+  }
+
+  const englishVoices = getAvailableEnglishVoices();
+  const pool = englishVoices.length > 0 ? englishVoices : voices;
+
+  for (const pattern of config.patterns) {
+    const match = pool.find((v) => pattern.test(v.name));
+    if (match) return { voice: match, config };
+  }
+
+  const localEnglish = pool.find((v) => v.localService);
+  return { voice: localEnglish ?? pool[0] ?? null, config };
+}
+
+export function warmUpSpeechVoices(onVoicesReady?: (voices: SpeechSynthesisVoice[]) => void): void {
   if (!isSpeechSupported()) return;
-  cachedVoice = selectBestVoice();
+  const initial = getAvailableEnglishVoices();
+  if (initial.length > 0 && onVoicesReady) {
+    onVoicesReady(initial);
+  }
   window.speechSynthesis.onvoiceschanged = () => {
-    cachedVoice = selectBestVoice();
+    const updated = getAvailableEnglishVoices();
+    if (onVoicesReady) onVoicesReady(updated);
   };
 }
 
@@ -93,7 +189,12 @@ export function speakText(
   audioPreference: AudioPreference,
   onStart?: () => void,
   onEnd?: () => void,
-  options?: { clipId?: string; rate?: number },
+  options?: {
+    clipId?: string;
+    rate?: number;
+    voicePreset?: VoicePreset;
+    voiceName?: string;
+  },
 ): SpeechResult {
   if (audioPreference === 'off') {
     return { spoke: false, reason: 'audio-off' };
@@ -107,7 +208,6 @@ export function speakText(
   stopSpeech();
   const currentId = activeUtteranceId;
 
-  // Use zero-latency local recorded audio clip if available for this tile
   if (options?.clipId && RECORDED_AUDIO_IDS.has(options.clipId) && typeof Audio !== 'undefined') {
     try {
       const audio = new Audio(`/audio/en/${options.clipId}.mp3`);
@@ -133,23 +233,23 @@ export function speakText(
   }
 
   try {
-    // Unstick paused speech engines (common in Chrome/Safari after idle time)
     if (window.speechSynthesis.paused) {
       window.speechSynthesis.resume();
     }
 
+    const preset = options?.voicePreset ?? 'warm-storyteller';
+    const { voice, config } = selectVoiceForPreset(preset, options?.voiceName);
+
     const utterance = new window.SpeechSynthesisUtterance(trimmed);
-    const bestVoice = cachedVoice ?? selectBestVoice();
-    if (bestVoice) {
-      cachedVoice = bestVoice;
-      utterance.voice = bestVoice;
-      utterance.lang = bestVoice.lang;
+    if (voice) {
+      utterance.voice = voice;
+      utterance.lang = voice.lang;
     } else {
       utterance.lang = 'en-US';
     }
 
-    utterance.rate = options?.rate ?? 0.92;
-    utterance.pitch = 1.02;
+    utterance.rate = options?.rate ?? config.rate;
+    utterance.pitch = config.pitch;
     utterance.volume = 1.0;
 
     utterance.onstart = () => {

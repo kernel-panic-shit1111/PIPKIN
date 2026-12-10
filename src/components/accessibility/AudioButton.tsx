@@ -2,7 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import { AudioIcon, AudioOffIcon } from '@/components/illustrations/BrandIcons';
-import { isSpeechSupported, speakText, stopSpeech } from '@/lib/speech/speech';
+import { useLearnerContext } from '@/components/accessibility/LearnerContext';
+import { isSpeechSupported, speakText, stopSpeech, warmUpSpeechVoices } from '@/lib/speech/speech';
 import type { AudioPreference } from '@/types';
 
 interface AudioButtonProps {
@@ -18,12 +19,14 @@ export function AudioButton({
   label = 'Listen',
   className = '',
 }: AudioButtonProps) {
+  const { preferences } = useLearnerContext();
   const [speaking, setSpeaking] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [supported, setSupported] = useState(true);
 
   useEffect(() => {
     setSupported(isSpeechSupported());
+    warmUpSpeechVoices();
     return () => {
       stopSpeech();
     };
@@ -54,6 +57,7 @@ export function AudioButton({
       audioPreference,
       () => setSpeaking(true),
       () => setSpeaking(false),
+      { voicePreset: preferences.voicePreset, voiceName: preferences.voiceName },
     );
 
     if (!result.spoke) {

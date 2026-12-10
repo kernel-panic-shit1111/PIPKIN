@@ -201,6 +201,24 @@ describe('Pipkin authentication, persistence, and caregiver data isolation', () 
     ]);
   });
 
+  it('persists selected voice style and optional device voice on learner profile', () => {
+    const caregiver = createCaregiver('voice-parent@example.com', hashPassword('password123'));
+    const learner = createLearnerForCaregiver(caregiver.id, {
+      displayName: 'Kabir',
+      avatarKey: 'fox',
+      language: 'en',
+      preferences: {
+        ...DEFAULT_LEARNER_PREFERENCES,
+        voicePreset: 'bright-friend',
+        voiceName: 'Samantha',
+      },
+    });
+
+    const loaded = getLearnerForCaregiver(caregiver.id, learner.id);
+    expect(loaded?.preferences.voicePreset).toBe('bright-friend');
+    expect(loaded?.preferences.voiceName).toBe('Samantha');
+  });
+
   it('isolates learner profiles strictly across different Clerk caregiver user IDs', () => {
     const clerkA = upsertCaregiverFromClerk('user_clerk_a', 'a@example.com');
     const clerkB = upsertCaregiverFromClerk('user_clerk_b', 'b@example.com');

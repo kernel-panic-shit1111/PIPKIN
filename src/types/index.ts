@@ -10,6 +10,7 @@ export type StartScreenPreference = 'home' | LearningArea;
 
 export type TextSizePreference = 'standard' | 'large' | 'extra-large';
 export type AudioPreference = 'user-controlled' | 'on' | 'off';
+export type VoicePreset = 'warm-storyteller' | 'bright-friend' | 'calm-gentle' | 'deep-steady';
 export type MotionPreference = 'standard' | 'reduced';
 export type VisualPresentation = 'standard' | 'reduced-clutter' | 'high-contrast';
 export type InputPreference = 'tap' | 'keyboard' | 'switch';
@@ -35,6 +36,8 @@ export interface CustomCommunicationSymbol {
 export interface LearnerPreferences {
   textSize: TextSizePreference;
   audioPreference: AudioPreference;
+  voicePreset: VoicePreset;
+  voiceName?: string;
   motionPreference: MotionPreference;
   visualPresentation: VisualPresentation;
   inputPreference: InputPreference;
@@ -281,6 +284,7 @@ export const ALL_LEARNING_AREAS: LearningArea[] = [
 export const DEFAULT_LEARNER_PREFERENCES: LearnerPreferences = {
   textSize: 'standard',
   audioPreference: 'user-controlled',
+  voicePreset: 'warm-storyteller',
   motionPreference: 'standard',
   visualPresentation: 'standard',
   inputPreference: 'tap',

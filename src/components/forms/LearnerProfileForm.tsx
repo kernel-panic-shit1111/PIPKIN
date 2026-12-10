@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { AVATAR_OPTIONS, LearnerAvatar } from '@/components/illustrations/Avatars';
 import { BackIcon, ForwardIcon } from '@/components/illustrations/BrandIcons';
 import { CommunicationTilesEditor } from '@/components/forms/CommunicationTilesEditor';
+import { VoicePicker } from '@/components/forms/VoicePicker';
 import { getStartScreenHref, LEARNING_AREAS, START_SCREEN_OPTIONS } from '@/content';
 import {
   ALL_LEARNING_AREAS,
@@ -667,6 +668,21 @@ export function LearnerProfileForm({ mode, initialProfile }: LearnerProfileFormP
                 </select>
               </div>
             </div>
+
+            {prefs.audioPreference !== 'off' && (
+              <VoicePicker
+                voicePreset={prefs.voicePreset}
+                voiceName={prefs.voiceName}
+                onChangePreset={(voicePreset) => {
+                  setPrefs((p) => ({ ...p, voicePreset }));
+                  setStatus('idle');
+                }}
+                onChangeVoiceName={(voiceName) => {
+                  setPrefs((p) => ({ ...p, voiceName }));
+                  setStatus('idle');
+                }}
+              />
+            )}
           </section>
 
           {/* Communication Board Tiles Customization (Edit mode or when Communication is enabled in Create mode) */}

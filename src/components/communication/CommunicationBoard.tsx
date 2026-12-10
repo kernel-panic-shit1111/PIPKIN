@@ -19,9 +19,10 @@ import {
   isSpeechSupported,
   speakText,
   stopSpeech,
+  VOICE_PRESETS,
   warmUpSpeechVoices,
 } from '@/lib/speech/speech';
-import type { CommunicationCategoryId, CommunicationSymbol } from '@/types';
+import type { CommunicationCategoryId, CommunicationSymbol, VoicePreset } from '@/types';
 
 interface MessageToken {
   uid: string;
@@ -31,6 +32,9 @@ interface MessageToken {
 export function CommunicationBoard() {
   const { learner, preferences, isSignedIn } = useLearnerContext();
   const [activeCategory, setActiveCategory] = useState<'all' | CommunicationCategoryId>('all');
+  const [selectedVoicePreset, setSelectedVoicePreset] = useState<VoicePreset>(
+    preferences.voicePreset ?? 'warm-storyteller',
+  );
   const [speakingSymbolId, setSpeakingSymbolId] = useState<string | null>(null);
   const [lastTappedId, setLastTappedId] = useState<string | null>(null);
   const [sentenceModeOpen, setSentenceModeOpen] = useState(false);
@@ -113,7 +117,12 @@ export function CommunicationBoard() {
       preferences.audioPreference,
       () => setSpeakingSymbolId(symbol.id),
       () => setSpeakingSymbolId((current) => (current === symbol.id ? null : current)),
-      { clipId: symbol.id },
+      {
+        clipId: symbol.id,
+        voicePreset: selectedVoicePreset,
+        voiceName:
+          selectedVoicePreset === preferences.voicePreset ? preferences.voiceName : undefined,
+      },
     );
 
     if (!result.spoke) {
@@ -178,6 +187,11 @@ export function CommunicationBoard() {
       preferences.audioPreference,
       () => setSpeakingSentence(true),
       () => setSpeakingSentence(false),
+      {
+        voicePreset: selectedVoicePreset,
+        voiceName:
+          selectedVoicePreset === preferences.voicePreset ? preferences.voiceName : undefined,
+      },
     );
 
     if (!result.spoke) {
@@ -217,6 +231,30 @@ export function CommunicationBoard() {
           >
             <span>{sentenceModeOpen ? 'Close sentence area' : 'Make a sentence'}</span>
           </button>
+
+          {preferences.audioPreference !== 'off' && speechSupported && (
+            <label className="inline-flex items-center gap-2 rounded-[10px] border border-[var(--pipkin-border-strong)] bg-[var(--pipkin-surface)] px-3 min-h-[48px] text-sm font-bold text-[var(--pipkin-ink)]">
+              <span className="text-xs text-[var(--pipkin-muted-ink)]">Voice:</span>
+              <select
+                aria-label="Choose voice style"
+                value={selectedVoicePreset}
+                onChange={(e) => {
+                  const next = e.target.value as VoicePreset;
+                  setSelectedVoicePreset(next);
+                  speakText('Hello!', preferences.audioPreference, undefined, undefined, {
+                    voicePreset: next,
+                  });
+                }}
+                className="bg-transparent font-bold text-[var(--pipkin-ink)] cursor-pointer focus:outline-none"
+              >
+                {VOICE_PRESETS.map((preset) => (
+                  <option key={preset.id} value={preset.id}>
+                    {preset.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
