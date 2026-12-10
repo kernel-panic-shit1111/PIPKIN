@@ -7,6 +7,7 @@ import { HelpIcon, HomeIcon, CloseIcon } from '@/components/illustrations/BrandI
 import { LearnerAvatar } from '@/components/illustrations/Avatars';
 import { useLearnerContext } from '@/components/accessibility/LearnerContext';
 import { AudioButton } from '@/components/accessibility/AudioButton';
+import { stopSpeech } from '@/lib/speech/speech';
 
 export function ChildHeader() {
   const pathname = usePathname();
@@ -126,14 +127,15 @@ export function ChildHeader() {
               </button>
             </div>
 
-            <div className="pt-3 border-t border-[var(--pipkin-border-strong)] flex flex-wrap items-center justify-between gap-2 text-sm text-[var(--pipkin-muted-ink)]">
+            <div className="pt-3 border-t border-[var(--pipkin-border-strong)] flex flex-wrap items-center justify-between gap-3 text-sm text-[var(--pipkin-muted-ink)]">
               <span>Adult controls are kept separate from child mode.</span>
-              <Link
+              <a
                 href={isSignedIn ? '/caregiver' : '/sign-in'}
-                className="font-bold text-[var(--pipkin-ink)] underline underline-offset-4"
+                onClick={() => stopSpeech()}
+                className="pipkin-btn pipkin-btn-secondary min-h-[42px] py-2 text-sm"
               >
                 {isSignedIn ? 'Go to caregiver area' : 'Caregiver sign in'}
-              </Link>
+              </a>
             </div>
           </div>
         </div>

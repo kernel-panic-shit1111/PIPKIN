@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { getStartScreenHref } from '@/content';
 import type { StartScreenPreference } from '@/types';
 
@@ -14,7 +13,6 @@ export function LaunchChildModeButton({
   learnerName: string;
   variant?: 'primary' | 'secondary';
 }) {
-  const router = useRouter();
   const [loading, setLoading] = useState(false);
 
   const handleLaunch = async () => {
@@ -25,8 +23,7 @@ export function LaunchChildModeButton({
         const data = await res.json().catch(() => ({}));
         const startScreen: StartScreenPreference =
           data?.activeLearner?.preferences?.startScreen ?? 'home';
-        router.push(getStartScreenHref(startScreen));
-        router.refresh();
+        window.location.assign(getStartScreenHref(startScreen));
       } else {
         setLoading(false);
       }

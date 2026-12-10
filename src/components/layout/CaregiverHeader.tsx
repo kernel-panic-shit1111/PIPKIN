@@ -56,9 +56,9 @@ export function CaregiverHeader({
           >
             Learners
           </Link>
-          <Link href={childStartHref} className="pipkin-btn pipkin-btn-primary text-sm min-h-[42px] py-2">
+          <a href={childStartHref} className="pipkin-btn pipkin-btn-primary text-sm min-h-[42px] py-2">
             Open child mode
-          </Link>
+          </a>
           {clerkEnabled ? (
             <div className="flex items-center pl-1">
               <UserButton />

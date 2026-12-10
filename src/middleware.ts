@@ -1,14 +1,8 @@
 import { NextResponse, type NextFetchEvent, type NextRequest } from 'next/server';
-import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server';
+import { clerkMiddleware } from '@clerk/nextjs/server';
 import { isClerkConfigured } from '@/lib/auth/clerk-config';
 
-const isCaregiverRoute = createRouteMatcher(['/caregiver(.*)']);
-
-const clerkHandler = clerkMiddleware(async (auth, req) => {
-  if (isCaregiverRoute(req)) {
-    await auth.protect();
-  }
-});
+const clerkHandler = clerkMiddleware();
 
 export default function middleware(req: NextRequest, event: NextFetchEvent) {
   if (!isClerkConfigured()) {
