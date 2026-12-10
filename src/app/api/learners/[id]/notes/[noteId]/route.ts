@@ -13,7 +13,7 @@ export async function DELETE(_request: Request, context: RouteContext) {
   }
 
   const { id, noteId } = await context.params;
-  const deleted = deleteNoteForLearner(caregiver.id, id, noteId);
+  const deleted = await deleteNoteForLearner(caregiver.id, id, noteId);
   if (!deleted) {
     return NextResponse.json({ error: 'Note not found.' }, { status: 404 });
   }

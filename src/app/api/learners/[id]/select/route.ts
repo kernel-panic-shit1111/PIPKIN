@@ -13,7 +13,7 @@ export async function POST(_request: Request, context: RouteContext) {
   }
 
   const { id } = await context.params;
-  const learner = getLearnerForCaregiver(caregiver.id, id);
+  const learner = await getLearnerForCaregiver(caregiver.id, id);
   if (!learner) {
     return NextResponse.json({ error: 'Learner profile not found.' }, { status: 404 });
   }

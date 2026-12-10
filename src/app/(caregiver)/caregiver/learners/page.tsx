@@ -15,7 +15,7 @@ export default async function CaregiverLearnersPage() {
   const caregiver = await getCurrentCaregiver();
   if (!caregiver) return null;
 
-  const learners = listLearnersForCaregiver(caregiver.id);
+  const learners = await listLearnersForCaregiver(caregiver.id);
 
   return (
     <div className="space-y-6">

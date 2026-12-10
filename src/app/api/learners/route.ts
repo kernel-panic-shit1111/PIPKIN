@@ -8,7 +8,7 @@ export async function GET() {
   if (!caregiver) {
     return NextResponse.json({ error: 'Please sign in as a caregiver.' }, { status: 401 });
   }
-  const learners = listLearnersForCaregiver(caregiver.id);
+  const learners = await listLearnersForCaregiver(caregiver.id);
   return NextResponse.json({ learners });
 }
 
@@ -25,7 +25,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: firstIssue }, { status: 400 });
   }
 
-  const learner = createLearnerForCaregiver(caregiver.id, parsed.data);
+  const learner = await createLearnerForCaregiver(caregiver.id, parsed.data);
   await setActiveLearnerCookie(learner.id);
   return NextResponse.json({ learner }, { status: 201 });
 }

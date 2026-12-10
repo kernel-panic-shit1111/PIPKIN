@@ -22,7 +22,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: firstIssue }, { status: 400 });
     }
 
-    const existing = findCaregiverByEmail(parsed.data.email);
+    const existing = await findCaregiverByEmail(parsed.data.email);
     if (existing) {
       return NextResponse.json(
         { error: 'An account with this email already exists. Please sign in instead.' },
@@ -31,7 +31,7 @@ export async function POST(request: Request) {
     }
 
     const passwordHash = hashPassword(parsed.data.password);
-    const caregiver = createCaregiver(parsed.data.email, passwordHash);
+    const caregiver = await createCaregiver(parsed.data.email, passwordHash);
     await issueSessionCookie(caregiver.id);
 
     return NextResponse.json({ caregiver }, { status: 201 });

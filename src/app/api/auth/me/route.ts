@@ -7,6 +7,6 @@ export async function GET() {
   if (!caregiver) {
     return NextResponse.json({ caregiver: null, learners: [], activeLearner: null });
   }
-  const learners = listLearnersForCaregiver(caregiver.id);
+  const learners = await listLearnersForCaregiver(caregiver.id);
   return NextResponse.json({ caregiver, learners, activeLearner: learner });
 }

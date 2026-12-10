@@ -14,7 +14,7 @@ export async function GET(_request: Request, context: RouteContext) {
   }
 
   const { id } = await context.params;
-  const progress = listProgressForLearner(caregiver.id, id);
+  const progress = await listProgressForLearner(caregiver.id, id);
   if (!progress) {
     return NextResponse.json({ error: 'Learner profile not found.' }, { status: 404 });
   }
@@ -35,7 +35,7 @@ export async function POST(request: Request, context: RouteContext) {
     return NextResponse.json({ error: 'Invalid activity progress update.' }, { status: 400 });
   }
 
-  const record = recordProgressForLearner(caregiver.id, id, parsed.data);
+  const record = await recordProgressForLearner(caregiver.id, id, parsed.data);
   if (!record) {
     return NextResponse.json({ error: 'Learner profile not found.' }, { status: 404 });
   }

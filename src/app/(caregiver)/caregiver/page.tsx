@@ -15,9 +15,9 @@ export default async function CaregiverDashboardPage() {
   const { caregiver, learner: activeLearner } = await getActiveLearnerForCurrentCaregiver();
   if (!caregiver) return null;
 
-  const learners = listLearnersForCaregiver(caregiver.id);
+  const learners = await listLearnersForCaregiver(caregiver.id);
   const recentProgress = activeLearner
-    ? (listProgressForLearner(caregiver.id, activeLearner.id) ?? []).slice(0, 6)
+    ? ((await listProgressForLearner(caregiver.id, activeLearner.id)) ?? []).slice(0, 6)
     : [];
 
   return (

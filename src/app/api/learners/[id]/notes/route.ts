@@ -14,7 +14,7 @@ export async function GET(_request: Request, context: RouteContext) {
   }
 
   const { id } = await context.params;
-  const notes = listNotesForLearner(caregiver.id, id);
+  const notes = await listNotesForLearner(caregiver.id, id);
   if (!notes) {
     return NextResponse.json({ error: 'Learner profile not found.' }, { status: 404 });
   }
@@ -36,7 +36,7 @@ export async function POST(request: Request, context: RouteContext) {
     return NextResponse.json({ error: firstIssue }, { status: 400 });
   }
 
-  const note = createNoteForLearner(caregiver.id, id, parsed.data.noteText);
+  const note = await createNoteForLearner(caregiver.id, id, parsed.data.noteText);
   if (!note) {
     return NextResponse.json({ error: 'Learner profile not found.' }, { status: 404 });
   }

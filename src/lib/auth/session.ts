@@ -43,7 +43,7 @@ export async function issueSessionCookie(caregiverId: string): Promise<void> {
   const tokenHash = hashSessionToken(rawToken);
   const expiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000);
 
-  createSessionRecord(caregiverId, tokenHash, expiresAt.toISOString());
+  await createSessionRecord(caregiverId, tokenHash, expiresAt.toISOString());
 
   const cookieStore = await cookies();
   cookieStore.set(SESSION_COOKIE_NAME, rawToken, {
@@ -59,7 +59,7 @@ export async function clearSessionCookie(): Promise<void> {
   const cookieStore = await cookies();
   const rawToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   if (rawToken) {
-    deleteSessionByHash(hashSessionToken(rawToken));
+    await deleteSessionByHash(hashSessionToken(rawToken));
   }
   cookieStore.delete(SESSION_COOKIE_NAME);
   cookieStore.delete(ACTIVE_LEARNER_COOKIE_NAME);
@@ -71,7 +71,7 @@ export async function getCurrentCaregiver(): Promise<CaregiverAccount | null> {
       const { userId } = await auth();
       if (!userId) return null;
 
-      const existing = findCaregiverById(userId);
+      const existing = await findCaregiverById(userId);
       if (existing) return existing;
 
       const user = await currentUser();
@@ -79,7 +79,7 @@ export async function getCurrentCaregiver(): Promise<CaregiverAccount | null> {
         user?.primaryEmailAddress?.emailAddress ??
         user?.emailAddresses?.[0]?.emailAddress ??
         `${userId}@clerk.user`;
-      return upsertCaregiverFromClerk(userId, email);
+      return await upsertCaregiverFromClerk(userId, email);
     } catch {
       return null;
     }
@@ -88,7 +88,7 @@ export async function getCurrentCaregiver(): Promise<CaregiverAccount | null> {
   const cookieStore = await cookies();
   const rawToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   if (!rawToken) return null;
-  return findCaregiverBySessionHash(hashSessionToken(rawToken));
+  return await findCaregiverBySessionHash(hashSessionToken(rawToken));
 }
 
 export async function setActiveLearnerCookie(learnerId: string): Promise<void> {
@@ -112,10 +112,10 @@ export async function getActiveLearnerForCurrentCaregiver(): Promise<{
   const cookieStore = await cookies();
   const activeId = cookieStore.get(ACTIVE_LEARNER_COOKIE_NAME)?.value;
   if (activeId) {
-    const matched = getLearnerForCaregiver(caregiver.id, activeId);
+    const matched = await getLearnerForCaregiver(caregiver.id, activeId);
     if (matched) return { caregiver, learner: matched };
   }
 
-  const all = listLearnersForCaregiver(caregiver.id);
+  const all = await listLearnersForCaregiver(caregiver.id);
   return { caregiver, learner: all[0] ?? null };
 }

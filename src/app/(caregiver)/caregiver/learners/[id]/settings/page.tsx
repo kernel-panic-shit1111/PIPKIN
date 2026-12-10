@@ -21,7 +21,7 @@ export default async function LearnerSettingsPage({
   if (!caregiver) return null;
 
   const { id } = await params;
-  const learner = getLearnerForCaregiver(caregiver.id, id);
+  const learner = await getLearnerForCaregiver(caregiver.id, id);
   if (!learner) {
     notFound();
   }

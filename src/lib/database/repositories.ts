@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { getDb } from './db';
+import { execute, queryAll, queryOne } from './adapter';
 import { learnerPreferencesSchema } from '@/lib/validation/schemas';
 import {
   DEFAULT_LEARNER_PREFERENCES,
@@ -99,45 +99,49 @@ function mapNoteRow(row: NoteRow): CaregiverNote {
 
 /* ---------- Caregiver Account Operations ---------- */
 
-export function findCaregiverByEmail(email: string): CaregiverRow | null {
-  const db = getDb();
-  const stmt = db.prepare('SELECT id, email, password_hash, created_at FROM caregivers WHERE email = ?');
-  const row = stmt.get(email.toLowerCase().trim()) as CaregiverRow | undefined;
-  return row ?? null;
+export async function findCaregiverByEmail(email: string): Promise<CaregiverRow | null> {
+  return queryOne<CaregiverRow>(
+    'SELECT id, email, password_hash, created_at FROM caregivers WHERE email = $1',
+    [email.toLowerCase().trim()],
+  );
 }
 
-export function findCaregiverById(id: string): CaregiverAccount | null {
-  const db = getDb();
-  const stmt = db.prepare('SELECT id, email, created_at FROM caregivers WHERE id = ?');
-  const row = stmt.get(id) as { id: string; email: string; created_at: string } | undefined;
+export async function findCaregiverById(id: string): Promise<CaregiverAccount | null> {
+  const row = await queryOne<{ id: string; email: string; created_at: string }>(
+    'SELECT id, email, created_at FROM caregivers WHERE id = $1',
+    [id],
+  );
   if (!row) return null;
   return { id: row.id, email: row.email, createdAt: row.created_at };
 }
 
-export function createCaregiver(email: string, passwordHash: string): CaregiverAccount {
-  const db = getDb();
+export async function createCaregiver(
+  email: string,
+  passwordHash: string,
+): Promise<CaregiverAccount> {
   const id = crypto.randomUUID();
   const createdAt = new Date().toISOString();
   const normalizedEmail = email.toLowerCase().trim();
 
-  const stmt = db.prepare(
-    'INSERT INTO caregivers (id, email, password_hash, created_at) VALUES (?, ?, ?, ?)',
+  await execute(
+    'INSERT INTO caregivers (id, email, password_hash, created_at) VALUES ($1, $2, $3, $4)',
+    [id, normalizedEmail, passwordHash, createdAt],
   );
-  stmt.run(id, normalizedEmail, passwordHash, createdAt);
 
   return { id, email: normalizedEmail, createdAt };
 }
 
-export function upsertCaregiverFromClerk(clerkUserId: string, email: string): CaregiverAccount {
-  const existingById = findCaregiverById(clerkUserId);
+export async function upsertCaregiverFromClerk(
+  clerkUserId: string,
+  email: string,
+): Promise<CaregiverAccount> {
+  const existingById = await findCaregiverById(clerkUserId);
   if (existingById) return existingById;
 
-  const db = getDb();
   const createdAt = new Date().toISOString();
   const normalizedEmail = (email || `${clerkUserId}@clerk.user`).toLowerCase().trim();
 
-  // Check if a caregiver already exists with this email; if not, insert keyed by clerkUserId
-  const existingByEmail = findCaregiverByEmail(normalizedEmail);
+  const existingByEmail = await findCaregiverByEmail(normalizedEmail);
   if (existingByEmail) {
     return {
       id: existingByEmail.id,
@@ -146,78 +150,76 @@ export function upsertCaregiverFromClerk(clerkUserId: string, email: string): Ca
     };
   }
 
-  db.prepare(
-    'INSERT INTO caregivers (id, email, password_hash, created_at) VALUES (?, ?, ?, ?)',
-  ).run(clerkUserId, normalizedEmail, 'clerk-managed', createdAt);
+  await execute(
+    'INSERT INTO caregivers (id, email, password_hash, created_at) VALUES ($1, $2, $3, $4)',
+    [clerkUserId, normalizedEmail, 'clerk-managed', createdAt],
+  );
 
   return { id: clerkUserId, email: normalizedEmail, createdAt };
 }
 
 /* ---------- Session Operations ---------- */
 
-export function createSessionRecord(caregiverId: string, tokenHash: string, expiresAt: string): void {
-  const db = getDb();
+export async function createSessionRecord(
+  caregiverId: string,
+  tokenHash: string,
+  expiresAt: string,
+): Promise<void> {
   const id = crypto.randomUUID();
   const createdAt = new Date().toISOString();
-  db.prepare(
-    'INSERT INTO sessions (id, caregiver_id, token_hash, expires_at, created_at) VALUES (?, ?, ?, ?, ?)',
-  ).run(id, caregiverId, tokenHash, expiresAt, createdAt);
+  await execute(
+    'INSERT INTO sessions (id, caregiver_id, token_hash, expires_at, created_at) VALUES ($1, $2, $3, $4, $5)',
+    [id, caregiverId, tokenHash, expiresAt, createdAt],
+  );
 }
 
-export function findCaregiverBySessionHash(tokenHash: string): CaregiverAccount | null {
-  const db = getDb();
+export async function findCaregiverBySessionHash(
+  tokenHash: string,
+): Promise<CaregiverAccount | null> {
   const now = new Date().toISOString();
-  const row = db
-    .prepare(
-      `SELECT c.id, c.email, c.created_at
-       FROM sessions s
-       JOIN caregivers c ON c.id = s.caregiver_id
-       WHERE s.token_hash = ? AND s.expires_at > ?`,
-    )
-    .get(tokenHash, now) as { id: string; email: string; created_at: string } | undefined;
+  const row = await queryOne<{ id: string; email: string; created_at: string }>(
+    `SELECT c.id, c.email, c.created_at
+     FROM sessions s
+     JOIN caregivers c ON c.id = s.caregiver_id
+     WHERE s.token_hash = $1 AND s.expires_at > $2`,
+    [tokenHash, now],
+  );
 
   if (!row) return null;
   return { id: row.id, email: row.email, createdAt: row.created_at };
 }
 
-export function deleteSessionByHash(tokenHash: string): void {
-  const db = getDb();
-  db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(tokenHash);
+export async function deleteSessionByHash(tokenHash: string): Promise<void> {
+  await execute('DELETE FROM sessions WHERE token_hash = $1', [tokenHash]);
 }
 
 /* ---------- Learner Profile Operations (Strictly Scoped to caregiverId) ---------- */
 
-export function listLearnersForCaregiver(caregiverId: string): LearnerProfile[] {
-  const db = getDb();
-  const rows = db
-    .prepare(
-      `SELECT id, caregiver_id, display_name, avatar_key, language, preferences_json, created_at, updated_at
-       FROM learner_profiles
-       WHERE caregiver_id = ?
-       ORDER BY created_at ASC`,
-    )
-    .all(caregiverId) as unknown as LearnerRow[];
-
+export async function listLearnersForCaregiver(caregiverId: string): Promise<LearnerProfile[]> {
+  const rows = await queryAll<LearnerRow>(
+    `SELECT id, caregiver_id, display_name, avatar_key, language, preferences_json, created_at, updated_at
+     FROM learner_profiles
+     WHERE caregiver_id = $1
+     ORDER BY created_at ASC`,
+    [caregiverId],
+  );
   return rows.map(mapLearnerRow);
 }
 
-export function getLearnerForCaregiver(
+export async function getLearnerForCaregiver(
   caregiverId: string,
   learnerId: string,
-): LearnerProfile | null {
-  const db = getDb();
-  const row = db
-    .prepare(
-      `SELECT id, caregiver_id, display_name, avatar_key, language, preferences_json, created_at, updated_at
-       FROM learner_profiles
-       WHERE id = ? AND caregiver_id = ?`,
-    )
-    .get(learnerId, caregiverId) as LearnerRow | undefined;
-
+): Promise<LearnerProfile | null> {
+  const row = await queryOne<LearnerRow>(
+    `SELECT id, caregiver_id, display_name, avatar_key, language, preferences_json, created_at, updated_at
+     FROM learner_profiles
+     WHERE id = $1 AND caregiver_id = $2`,
+    [learnerId, caregiverId],
+  );
   return row ? mapLearnerRow(row) : null;
 }
 
-export function createLearnerForCaregiver(
+export async function createLearnerForCaregiver(
   caregiverId: string,
   input: {
     displayName: string;
@@ -225,24 +227,24 @@ export function createLearnerForCaregiver(
     language: 'en';
     preferences?: LearnerPreferences;
   },
-): LearnerProfile {
-  const db = getDb();
+): Promise<LearnerProfile> {
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
   const prefs = learnerPreferencesSchema.parse(input.preferences ?? DEFAULT_LEARNER_PREFERENCES);
 
-  db.prepare(
+  await execute(
     `INSERT INTO learner_profiles (id, caregiver_id, display_name, avatar_key, language, preferences_json, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-  ).run(
-    id,
-    caregiverId,
-    input.displayName.trim(),
-    input.avatarKey,
-    input.language,
-    JSON.stringify(prefs),
-    now,
-    now,
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+    [
+      id,
+      caregiverId,
+      input.displayName.trim(),
+      input.avatarKey,
+      input.language,
+      JSON.stringify(prefs),
+      now,
+      now,
+    ],
   );
 
   return {
@@ -257,7 +259,7 @@ export function createLearnerForCaregiver(
   };
 }
 
-export function updateLearnerForCaregiver(
+export async function updateLearnerForCaregiver(
   caregiverId: string,
   learnerId: string,
   patch: {
@@ -266,11 +268,10 @@ export function updateLearnerForCaregiver(
     language?: 'en';
     preferences?: LearnerPreferences;
   },
-): LearnerProfile | null {
-  const existing = getLearnerForCaregiver(caregiverId, learnerId);
+): Promise<LearnerProfile | null> {
+  const existing = await getLearnerForCaregiver(caregiverId, learnerId);
   if (!existing) return null;
 
-  const db = getDb();
   const updatedAt = new Date().toISOString();
   const nextName = patch.displayName ? patch.displayName.trim() : existing.displayName;
   const nextAvatar = patch.avatarKey ?? existing.avatarKey;
@@ -279,13 +280,12 @@ export function updateLearnerForCaregiver(
     ? learnerPreferencesSchema.parse(patch.preferences)
     : existing.preferences;
 
-  const result = db
-    .prepare(
-      `UPDATE learner_profiles
-       SET display_name = ?, avatar_key = ?, language = ?, preferences_json = ?, updated_at = ?
-       WHERE id = ? AND caregiver_id = ?`,
-    )
-    .run(nextName, nextAvatar, nextLang, JSON.stringify(nextPrefs), updatedAt, learnerId, caregiverId);
+  const result = await execute(
+    `UPDATE learner_profiles
+     SET display_name = $1, avatar_key = $2, language = $3, preferences_json = $4, updated_at = $5
+     WHERE id = $6 AND caregiver_id = $7`,
+    [nextName, nextAvatar, nextLang, JSON.stringify(nextPrefs), updatedAt, learnerId, caregiverId],
+  );
 
   if (result.changes === 0) return null;
 
@@ -299,37 +299,38 @@ export function updateLearnerForCaregiver(
   };
 }
 
-export function deleteLearnerForCaregiver(caregiverId: string, learnerId: string): boolean {
-  const db = getDb();
-  const result = db
-    .prepare('DELETE FROM learner_profiles WHERE id = ? AND caregiver_id = ?')
-    .run(learnerId, caregiverId);
+export async function deleteLearnerForCaregiver(
+  caregiverId: string,
+  learnerId: string,
+): Promise<boolean> {
+  const result = await execute(
+    'DELETE FROM learner_profiles WHERE id = $1 AND caregiver_id = $2',
+    [learnerId, caregiverId],
+  );
   return result.changes > 0;
 }
 
 /* ---------- Activity Progress Operations (Strictly Scoped via Ownership) ---------- */
 
-export function listProgressForLearner(
+export async function listProgressForLearner(
   caregiverId: string,
   learnerId: string,
-): ActivityProgressRecord[] | null {
-  const learner = getLearnerForCaregiver(caregiverId, learnerId);
+): Promise<ActivityProgressRecord[] | null> {
+  const learner = await getLearnerForCaregiver(caregiverId, learnerId);
   if (!learner) return null;
 
-  const db = getDb();
-  const rows = db
-    .prepare(
-      `SELECT id, learner_id, activity_id, learning_area, status, started_at, last_activity_at, completed_at
-       FROM activity_progress
-       WHERE learner_id = ?
-       ORDER BY last_activity_at DESC`,
-    )
-    .all(learnerId) as unknown as ProgressRow[];
+  const rows = await queryAll<ProgressRow>(
+    `SELECT id, learner_id, activity_id, learning_area, status, started_at, last_activity_at, completed_at
+     FROM activity_progress
+     WHERE learner_id = $1
+     ORDER BY last_activity_at DESC`,
+    [learnerId],
+  );
 
   return rows.map(mapProgressRow);
 }
 
-export function recordProgressForLearner(
+export async function recordProgressForLearner(
   caregiverId: string,
   learnerId: string,
   input: {
@@ -337,33 +338,34 @@ export function recordProgressForLearner(
     learningArea: LearningArea;
     status: ProgressStatus;
   },
-): ActivityProgressRecord | null {
-  const learner = getLearnerForCaregiver(caregiverId, learnerId);
+): Promise<ActivityProgressRecord | null> {
+  const learner = await getLearnerForCaregiver(caregiverId, learnerId);
   if (!learner) return null;
 
-  const db = getDb();
   const now = new Date().toISOString();
 
-  const existing = db
-    .prepare(
-      'SELECT id, status, started_at, completed_at FROM activity_progress WHERE learner_id = ? AND activity_id = ?',
-    )
-    .get(learnerId, input.activityId) as
-    | { id: string; status: string; started_at: string; completed_at: string | null }
-    | undefined;
+  const existing = await queryOne<{
+    id: string;
+    status: string;
+    started_at: string;
+    completed_at: string | null;
+  }>(
+    'SELECT id, status, started_at, completed_at FROM activity_progress WHERE learner_id = $1 AND activity_id = $2',
+    [learnerId, input.activityId],
+  );
 
   if (existing) {
     const nextCompletedAt =
       input.status === 'completed' ? existing.completed_at ?? now : existing.completed_at;
-    // Never downgrade 'completed' back to 'started' silently; keep 'completed' if already completed unless explicitly paused
     const nextStatus =
       existing.status === 'completed' && input.status === 'started' ? 'completed' : input.status;
 
-    db.prepare(
+    await execute(
       `UPDATE activity_progress
-       SET status = ?, last_activity_at = ?, completed_at = ?
-       WHERE id = ?`,
-    ).run(nextStatus, now, nextCompletedAt, existing.id);
+       SET status = $1, last_activity_at = $2, completed_at = $3
+       WHERE id = $4`,
+      [nextStatus, now, nextCompletedAt, existing.id],
+    );
 
     return {
       id: existing.id,
@@ -379,10 +381,11 @@ export function recordProgressForLearner(
 
   const id = crypto.randomUUID();
   const completedAt = input.status === 'completed' ? now : null;
-  db.prepare(
+  await execute(
     `INSERT INTO activity_progress (id, learner_id, activity_id, learning_area, status, started_at, last_activity_at, completed_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-  ).run(id, learnerId, input.activityId, input.learningArea, input.status, now, now, completedAt);
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+    [id, learnerId, input.activityId, input.learningArea, input.status, now, now, completedAt],
+  );
 
   return {
     id,
@@ -398,42 +401,40 @@ export function recordProgressForLearner(
 
 /* ---------- Private Caregiver Notes (Strictly Scoped to caregiverId & learnerId) ---------- */
 
-export function listNotesForLearner(
+export async function listNotesForLearner(
   caregiverId: string,
   learnerId: string,
-): CaregiverNote[] | null {
-  const learner = getLearnerForCaregiver(caregiverId, learnerId);
+): Promise<CaregiverNote[] | null> {
+  const learner = await getLearnerForCaregiver(caregiverId, learnerId);
   if (!learner) return null;
 
-  const db = getDb();
-  const rows = db
-    .prepare(
-      `SELECT id, learner_id, caregiver_id, note_text, created_at
-       FROM caregiver_notes
-       WHERE learner_id = ? AND caregiver_id = ?
-       ORDER BY created_at DESC`,
-    )
-    .all(learnerId, caregiverId) as unknown as NoteRow[];
+  const rows = await queryAll<NoteRow>(
+    `SELECT id, learner_id, caregiver_id, note_text, created_at
+     FROM caregiver_notes
+     WHERE learner_id = $1 AND caregiver_id = $2
+     ORDER BY created_at DESC`,
+    [learnerId, caregiverId],
+  );
 
   return rows.map(mapNoteRow);
 }
 
-export function createNoteForLearner(
+export async function createNoteForLearner(
   caregiverId: string,
   learnerId: string,
   noteText: string,
-): CaregiverNote | null {
-  const learner = getLearnerForCaregiver(caregiverId, learnerId);
+): Promise<CaregiverNote | null> {
+  const learner = await getLearnerForCaregiver(caregiverId, learnerId);
   if (!learner) return null;
 
-  const db = getDb();
   const id = crypto.randomUUID();
   const createdAt = new Date().toISOString();
 
-  db.prepare(
+  await execute(
     `INSERT INTO caregiver_notes (id, learner_id, caregiver_id, note_text, created_at)
-     VALUES (?, ?, ?, ?, ?)`,
-  ).run(id, learnerId, caregiverId, noteText.trim(), createdAt);
+     VALUES ($1, $2, $3, $4, $5)`,
+    [id, learnerId, caregiverId, noteText.trim(), createdAt],
+  );
 
   return {
     id,
@@ -444,14 +445,14 @@ export function createNoteForLearner(
   };
 }
 
-export function deleteNoteForLearner(
+export async function deleteNoteForLearner(
   caregiverId: string,
   learnerId: string,
   noteId: string,
-): boolean {
-  const db = getDb();
-  const result = db
-    .prepare('DELETE FROM caregiver_notes WHERE id = ? AND learner_id = ? AND caregiver_id = ?')
-    .run(noteId, learnerId, caregiverId);
+): Promise<boolean> {
+  const result = await execute(
+    'DELETE FROM caregiver_notes WHERE id = $1 AND learner_id = $2 AND caregiver_id = $3',
+    [noteId, learnerId, caregiverId],
+  );
   return result.changes > 0;
 }

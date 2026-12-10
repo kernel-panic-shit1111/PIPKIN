@@ -26,13 +26,13 @@ export default async function LearnerProgressPage({
   if (!caregiver) return null;
 
   const { id } = await params;
-  const learner = getLearnerForCaregiver(caregiver.id, id);
+  const learner = await getLearnerForCaregiver(caregiver.id, id);
   if (!learner) {
     notFound();
   }
 
-  const progress = listProgressForLearner(caregiver.id, learner.id) ?? [];
-  const notes = listNotesForLearner(caregiver.id, learner.id) ?? [];
+  const progress = (await listProgressForLearner(caregiver.id, learner.id)) ?? [];
+  const notes = (await listNotesForLearner(caregiver.id, learner.id)) ?? [];
 
   return (
     <div className="space-y-8">

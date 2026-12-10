@@ -6,7 +6,11 @@ import {
 } from '@/content';
 import { COMMUNICATION_SYMBOLS } from '@/content/en/communication';
 import { FEELING_OPTIONS } from '@/content/en/feelings';
-import { resetDbForTests } from '@/lib/database/db';
+import {
+  isPostgresConfigured,
+  resetAdapterForTests,
+  toSqlitePlaceholders,
+} from '@/lib/database/adapter';
 import {
   createCaregiver,
   createLearnerForCaregiver,
@@ -60,9 +64,20 @@ describe('Pipkin MVP content catalog guarantees', () => {
 
 describe('Pipkin authentication, persistence, and caregiver data isolation', () => {
   beforeEach(() => {
+    delete process.env.DATABASE_URL;
     process.env.PIPKIN_DB_PATH = ':memory:';
-    resetDbForTests();
+    resetAdapterForTests();
     clearRateLimitsForTests();
+  });
+
+  it('translates Postgres placeholders cleanly for SQLite and detects DATABASE_URL', () => {
+    expect(toSqlitePlaceholders('SELECT * FROM t WHERE a = $1 AND b = $2')).toBe(
+      'SELECT * FROM t WHERE a = ? AND b = ?',
+    );
+    expect(isPostgresConfigured()).toBe(false);
+    process.env.DATABASE_URL = 'postgresql://neondb_owner:pass@ep-cool.us-east-2.aws.neon.tech/neondb?sslmode=require';
+    expect(isPostgresConfigured()).toBe(true);
+    delete process.env.DATABASE_URL;
   });
 
   it('hashes and verifies caregiver passwords securely', () => {
@@ -72,11 +87,11 @@ describe('Pipkin authentication, persistence, and caregiver data isolation', () 
     expect(verifyPassword('wrong-password', hash)).toBe(false);
   });
 
-  it('prevents a second caregiver from reading, editing, or deleting another caregiver learner data', () => {
-    const caregiverA = createCaregiver('caregiver-a@example.com', hashPassword('password123'));
-    const caregiverB = createCaregiver('caregiver-b@example.com', hashPassword('password456'));
+  it('prevents a second caregiver from reading, editing, or deleting another caregiver learner data', async () => {
+    const caregiverA = await createCaregiver('caregiver-a@example.com', hashPassword('password123'));
+    const caregiverB = await createCaregiver('caregiver-b@example.com', hashPassword('password456'));
 
-    const learnerA = createLearnerForCaregiver(caregiverA.id, {
+    const learnerA = await createLearnerForCaregiver(caregiverA.id, {
       displayName: 'Maya',
       avatarKey: 'owl',
       language: 'en',
@@ -87,63 +102,60 @@ describe('Pipkin authentication, persistence, and caregiver data isolation', () 
       },
     });
 
-    recordProgressForLearner(caregiverA.id, learnerA.id, {
+    await recordProgressForLearner(caregiverA.id, learnerA.id, {
       activityId: 'academic-counting',
       learningArea: 'academic',
       status: 'completed',
     });
-    createNoteForLearner(caregiverA.id, learnerA.id, 'Prefers quiet mode in the morning.');
+    await createNoteForLearner(caregiverA.id, learnerA.id, 'Prefers quiet mode in the morning.');
 
-    // Caregiver A can access their learner, progress, and notes
-    expect(getLearnerForCaregiver(caregiverA.id, learnerA.id)?.displayName).toBe('Maya');
-    expect(listProgressForLearner(caregiverA.id, learnerA.id)?.length).toBe(1);
-    expect(listNotesForLearner(caregiverA.id, learnerA.id)?.length).toBe(1);
+    expect((await getLearnerForCaregiver(caregiverA.id, learnerA.id))?.displayName).toBe('Maya');
+    expect((await listProgressForLearner(caregiverA.id, learnerA.id))?.length).toBe(1);
+    expect((await listNotesForLearner(caregiverA.id, learnerA.id))?.length).toBe(1);
 
-    // Caregiver B CANNOT read, modify, record progress, read notes, or delete Caregiver A's learner
-    expect(getLearnerForCaregiver(caregiverB.id, learnerA.id)).toBeNull();
+    expect(await getLearnerForCaregiver(caregiverB.id, learnerA.id)).toBeNull();
     expect(
-      updateLearnerForCaregiver(caregiverB.id, learnerA.id, { displayName: 'Tampered' }),
+      await updateLearnerForCaregiver(caregiverB.id, learnerA.id, { displayName: 'Tampered' }),
     ).toBeNull();
-    expect(listProgressForLearner(caregiverB.id, learnerA.id)).toBeNull();
+    expect(await listProgressForLearner(caregiverB.id, learnerA.id)).toBeNull();
     expect(
-      recordProgressForLearner(caregiverB.id, learnerA.id, {
+      await recordProgressForLearner(caregiverB.id, learnerA.id, {
         activityId: 'academic-counting',
         learningArea: 'academic',
         status: 'started',
       }),
     ).toBeNull();
-    expect(listNotesForLearner(caregiverB.id, learnerA.id)).toBeNull();
-    expect(createNoteForLearner(caregiverB.id, learnerA.id, 'Unauthorized')).toBeNull();
-    expect(deleteLearnerForCaregiver(caregiverB.id, learnerA.id)).toBe(false);
+    expect(await listNotesForLearner(caregiverB.id, learnerA.id)).toBeNull();
+    expect(await createNoteForLearner(caregiverB.id, learnerA.id, 'Unauthorized')).toBeNull();
+    expect(await deleteLearnerForCaregiver(caregiverB.id, learnerA.id)).toBe(false);
 
-    // Confirm data remains intact for Caregiver A
-    expect(getLearnerForCaregiver(caregiverA.id, learnerA.id)?.displayName).toBe('Maya');
+    expect((await getLearnerForCaregiver(caregiverA.id, learnerA.id))?.displayName).toBe('Maya');
   });
 
-  it('permanently removes learner profile, progress, and notes upon deletion', () => {
-    const caregiver = createCaregiver('parent@example.com', hashPassword('password123'));
-    const learner = createLearnerForCaregiver(caregiver.id, {
+  it('permanently removes learner profile, progress, and notes upon deletion', async () => {
+    const caregiver = await createCaregiver('parent@example.com', hashPassword('password123'));
+    const learner = await createLearnerForCaregiver(caregiver.id, {
       displayName: 'Sam',
       avatarKey: 'sprout',
       language: 'en',
     });
 
-    recordProgressForLearner(caregiver.id, learner.id, {
+    await recordProgressForLearner(caregiver.id, learner.id, {
       activityId: 'story-first-day-school',
       learningArea: 'stories',
       status: 'completed',
     });
-    createNoteForLearner(caregiver.id, learner.id, 'Liked the ear defenders page.');
+    await createNoteForLearner(caregiver.id, learner.id, 'Liked the ear defenders page.');
 
-    expect(deleteLearnerForCaregiver(caregiver.id, learner.id)).toBe(true);
-    expect(getLearnerForCaregiver(caregiver.id, learner.id)).toBeNull();
-    expect(listProgressForLearner(caregiver.id, learner.id)).toBeNull();
-    expect(listNotesForLearner(caregiver.id, learner.id)).toBeNull();
+    expect(await deleteLearnerForCaregiver(caregiver.id, learner.id)).toBe(true);
+    expect(await getLearnerForCaregiver(caregiver.id, learner.id)).toBeNull();
+    expect(await listProgressForLearner(caregiver.id, learner.id)).toBeNull();
+    expect(await listNotesForLearner(caregiver.id, learner.id)).toBeNull();
   });
 
-  it('persists custom starting screen and focused communication-only mode on learner profile', () => {
-    const caregiver = createCaregiver('comm-parent@example.com', hashPassword('password123'));
-    const learner = createLearnerForCaregiver(caregiver.id, {
+  it('persists custom starting screen and focused communication-only mode on learner profile', async () => {
+    const caregiver = await createCaregiver('comm-parent@example.com', hashPassword('password123'));
+    const learner = await createLearnerForCaregiver(caregiver.id, {
       displayName: 'Noor',
       avatarKey: 'cloud',
       language: 'en',
@@ -155,15 +167,15 @@ describe('Pipkin authentication, persistence, and caregiver data isolation', () 
       },
     });
 
-    const loaded = getLearnerForCaregiver(caregiver.id, learner.id);
+    const loaded = await getLearnerForCaregiver(caregiver.id, learner.id);
     expect(loaded?.preferences.startScreen).toBe('communication');
     expect(loaded?.preferences.focusedStartOnly).toBe(true);
     expect(loaded?.preferences.enabledAreas).toEqual(['communication']);
   });
 
-  it('persists custom communication tiles and renamed built-in tile labels per learner', () => {
-    const caregiver = createCaregiver('tiles-parent@example.com', hashPassword('password123'));
-    const learner = createLearnerForCaregiver(caregiver.id, {
+  it('persists custom communication tiles and renamed built-in tile labels per learner', async () => {
+    const caregiver = await createCaregiver('tiles-parent@example.com', hashPassword('password123'));
+    const learner = await createLearnerForCaregiver(caregiver.id, {
       displayName: 'Riya',
       avatarKey: 'sunflower',
       language: 'en',
@@ -192,7 +204,7 @@ describe('Pipkin authentication, persistence, and caregiver data isolation', () 
       },
     });
 
-    const loaded = getLearnerForCaregiver(caregiver.id, learner.id);
+    const loaded = await getLearnerForCaregiver(caregiver.id, learner.id);
     expect(loaded?.preferences.communicationLabelOverrides['sym-caregiver']).toBe('Mama');
     expect(loaded?.preferences.communicationLabelOverrides['sym-teacher']).toBe('Ms. Priya');
     expect(loaded?.preferences.customCommunicationSymbols.map((s) => s.label)).toEqual([
@@ -201,9 +213,9 @@ describe('Pipkin authentication, persistence, and caregiver data isolation', () 
     ]);
   });
 
-  it('persists selected voice style and optional device voice on learner profile', () => {
-    const caregiver = createCaregiver('voice-parent@example.com', hashPassword('password123'));
-    const learner = createLearnerForCaregiver(caregiver.id, {
+  it('persists selected voice style and optional device voice on learner profile', async () => {
+    const caregiver = await createCaregiver('voice-parent@example.com', hashPassword('password123'));
+    const learner = await createLearnerForCaregiver(caregiver.id, {
       displayName: 'Kabir',
       avatarKey: 'fox',
       language: 'en',
@@ -214,26 +226,28 @@ describe('Pipkin authentication, persistence, and caregiver data isolation', () 
       },
     });
 
-    const loaded = getLearnerForCaregiver(caregiver.id, learner.id);
+    const loaded = await getLearnerForCaregiver(caregiver.id, learner.id);
     expect(loaded?.preferences.voicePreset).toBe('bright-friend');
     expect(loaded?.preferences.voiceName).toBe('Samantha');
   });
 
-  it('isolates learner profiles strictly across different Clerk caregiver user IDs', () => {
-    const clerkA = upsertCaregiverFromClerk('user_clerk_a', 'a@example.com');
-    const clerkB = upsertCaregiverFromClerk('user_clerk_b', 'b@example.com');
+  it('isolates learner profiles strictly across different Clerk caregiver user IDs', async () => {
+    const clerkA = await upsertCaregiverFromClerk('user_clerk_a', 'a@example.com');
+    const clerkB = await upsertCaregiverFromClerk('user_clerk_b', 'b@example.com');
 
     expect(clerkA.id).toBe('user_clerk_a');
-    expect(upsertCaregiverFromClerk('user_clerk_a', 'a@example.com').id).toBe('user_clerk_a');
+    expect((await upsertCaregiverFromClerk('user_clerk_a', 'a@example.com')).id).toBe(
+      'user_clerk_a',
+    );
 
-    const learner = createLearnerForCaregiver(clerkA.id, {
+    const learner = await createLearnerForCaregiver(clerkA.id, {
       displayName: 'Aarav',
       avatarKey: 'robin',
       language: 'en',
     });
 
-    expect(getLearnerForCaregiver(clerkA.id, learner.id)?.displayName).toBe('Aarav');
-    expect(getLearnerForCaregiver(clerkB.id, learner.id)).toBeNull();
+    expect((await getLearnerForCaregiver(clerkA.id, learner.id))?.displayName).toBe('Aarav');
+    expect(await getLearnerForCaregiver(clerkB.id, learner.id)).toBeNull();
   });
 
   it('enforces authentication rate limiting', () => {

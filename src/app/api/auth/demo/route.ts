@@ -11,10 +11,10 @@ const DEMO_EMAIL = 'preview@pipkin.local';
 
 export async function POST() {
   try {
-    let caregiver = findCaregiverByEmail(DEMO_EMAIL);
+    let caregiver = await findCaregiverByEmail(DEMO_EMAIL);
     if (!caregiver) {
       const randomPassword = crypto.randomBytes(24).toString('hex');
-      const created = createCaregiver(DEMO_EMAIL, hashPassword(randomPassword));
+      const created = await createCaregiver(DEMO_EMAIL, hashPassword(randomPassword));
       caregiver = {
         id: created.id,
         email: created.email,
@@ -23,7 +23,7 @@ export async function POST() {
       };
     }
 
-    const learners = listLearnersForCaregiver(caregiver.id);
+    const learners = await listLearnersForCaregiver(caregiver.id);
 
     await issueSessionCookie(caregiver.id);
     if (learners[0]) {

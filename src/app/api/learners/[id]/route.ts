@@ -18,7 +18,7 @@ export async function GET(_request: Request, context: RouteContext) {
   }
 
   const { id } = await context.params;
-  const learner = getLearnerForCaregiver(caregiver.id, id);
+  const learner = await getLearnerForCaregiver(caregiver.id, id);
   if (!learner) {
     return NextResponse.json({ error: 'Learner profile not found.' }, { status: 404 });
   }
@@ -40,7 +40,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     return NextResponse.json({ error: firstIssue }, { status: 400 });
   }
 
-  const updated = updateLearnerForCaregiver(caregiver.id, id, parsed.data);
+  const updated = await updateLearnerForCaregiver(caregiver.id, id, parsed.data);
   if (!updated) {
     return NextResponse.json({ error: 'Learner profile not found.' }, { status: 404 });
   }
@@ -55,7 +55,7 @@ export async function DELETE(_request: Request, context: RouteContext) {
   }
 
   const { id } = await context.params;
-  const deleted = deleteLearnerForCaregiver(caregiver.id, id);
+  const deleted = await deleteLearnerForCaregiver(caregiver.id, id);
   if (!deleted) {
     return NextResponse.json({ error: 'Learner profile not found.' }, { status: 404 });
   }

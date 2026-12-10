@@ -22,7 +22,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: firstIssue }, { status: 400 });
     }
 
-    const caregiverRow = findCaregiverByEmail(parsed.data.email);
+    const caregiverRow = await findCaregiverByEmail(parsed.data.email);
     if (!caregiverRow || !verifyPassword(parsed.data.password, caregiverRow.password_hash)) {
       return NextResponse.json(
         { error: 'Email or password did not match. Please check and try again.' },
